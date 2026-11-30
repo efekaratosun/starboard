@@ -76,8 +76,8 @@ function cheatTodayBlock(entry, program, key){
     ${boundary ? `<p class="metric-note" style="margin:0 4px 8px">${esc(boundary)}</p>` : ""}
     <p class="metric-note" style="margin:0 4px 10px"><b>${esc(status)}</b></p>
     <div class="stats cal-stats" style="margin:0 4px 12px">
-      <div class="stat"><b class="num">${fmtN(account.P)}</b><span>${tx("Düzen puanı")}</span></div>
-      <div class="stat"><b class="num">${fmtN(account.K)}</b><span>${tx("Esneme payı")}</span></div>
+      <div class="stat"><b class="num">${fmtN(Math.max(0, account.P))}</b><span>${tx("Düzen puanı")}</span></div>
+      <div class="stat"><b class="num">${fmtN(Math.max(0, account.K))}</b><span>${tx("Esneme payı")}</span></div>
       <div class="stat"><b class="num">${esc(mealRight)}</b><span>${tx("Kaçamak öğünü")}</span></div>
       <div class="stat"><b class="num">${esc(dayRight)}</b><span>${tx("Kaçamak günü")}</span></div>
     </div>

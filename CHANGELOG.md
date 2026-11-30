@@ -3,6 +3,11 @@
 Sürüm numarası `starboard-site/js/storage.js` içindeki `APP_VERSION` değeridir ve Ayarlar'ın altında görünür.
 Biçim: ANA.ÖZELLİK.DÜZELTME. Veri biçimi değişirse ayrıca `SCHEMA` artırılır ve bir göç adımı eklenir.
 
+## 1.27.3 (yayınlanmadı)
+
+### Düzeltildi
+- Düzen puanı ve Esneme payı artık eksi görünmüyor; 'Planın hazırlanıyor' ekranında logo ortalandı ve Kobe Bryant, Michael Jordan, Muhammad Ali sözlerinden biri gösteriliyor.
+
 ## 1.27.2 (yayınlanmadı)
 
 ### Düzeltildi
