@@ -30,7 +30,8 @@ function sceneTwinkles(n, seed){
   for (let i = 0; i < n; i++){
     const sz = (1.6 + r() * 2.2).toFixed(1);
     h += `<i class="sk-t ${i % 5 === 0 ? "warm" : i % 3 === 0 ? "cool" : ""}" style="left:${(r() * 100).toFixed(1)}%;top:${(r() * 100).toFixed(1)}%;`
-      + `width:${sz}px;height:${sz}px;animation-duration:${(3 + r() * 5).toFixed(1)}s;animation-delay:${(-r() * 8).toFixed(1)}s"></i>`;
+      /* Karşılamada yanıp sönme yavaş: süre ve gecikme iki katı (3-8 sn yerine 6-16 sn). */
+      + `width:${sz}px;height:${sz}px;animation-duration:${(6 + r() * 10).toFixed(1)}s;animation-delay:${(-r() * 16).toFixed(1)}s"></i>`;
   }
   return h;
 }

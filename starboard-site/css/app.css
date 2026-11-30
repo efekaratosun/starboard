@@ -206,14 +206,15 @@ body:has(main.on){padding-bottom:0}
 .sk-par1{translate:calc(var(--px) * -3px) calc(var(--py) * -2px)}
 .sk-par2{translate:calc(var(--px) * -7px) calc(var(--py) * -4px)}
 .sk-par3{translate:calc(var(--px) * -13px) calc(var(--py) * -8px)}
-.sk-l{position:absolute;left:0;top:0;width:0;height:0;color:var(--sky-star);opacity:var(--sky-star-op);animation:skBreath 7s ease-in-out infinite alternate}
-.sk-l.b{color:var(--sky-star-cool);animation-duration:5.5s;animation-delay:-2s}
-.sk-l.c{color:var(--sky-star-warm);animation-duration:9s;animation-delay:-5s}
+/* Karşılamada arka plan yavaşlar: nefes ve yanıp sönme süreleri iki katına çıkarıldı. */
+.sk-l{position:absolute;left:0;top:0;width:0;height:0;color:var(--sky-star);opacity:var(--sky-star-op);animation:skBreath 14s ease-in-out infinite alternate}
+.sk-l.b{color:var(--sky-star-cool);animation-duration:11s;animation-delay:-4s}
+.sk-l.c{color:var(--sky-star-warm);animation-duration:18s;animation-delay:-10s}
 .sk-l.deep{opacity:var(--sky-deep-op);animation-name:skBreathDeep}
 @keyframes skBreath{from{opacity:calc(var(--sky-star-op) * .55)}to{opacity:var(--sky-star-op)}}
 @keyframes skBreathDeep{from{opacity:calc(var(--sky-deep-op) * .5)}to{opacity:var(--sky-deep-op)}}
 .sk-tws{position:absolute;inset:0}
-.sk-t{position:absolute;border-radius:50%;background:var(--sky-star);box-shadow:0 0 7px 1px var(--sky-star);opacity:0;animation:skTw 5s ease-in-out infinite}
+.sk-t{position:absolute;border-radius:50%;background:var(--sky-star);box-shadow:0 0 7px 1px var(--sky-star);opacity:0;animation:skTw 10s ease-in-out infinite}
 .sk-t.warm{background:var(--sky-star-warm);box-shadow:0 0 7px 1px var(--sky-star-warm)}
 .sk-t.cool{background:var(--sky-star-cool);box-shadow:0 0 7px 1px var(--sky-star-cool)}
 @keyframes skTw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:var(--sky-star-op);transform:scale(1)}}
@@ -269,6 +270,26 @@ main.on.is-w{justify-content:center}
 .is-w .on-stage{flex:0 0 auto}
 .is-w .on-nav{position:static;margin-top:28px;width:min(100%,320px);align-self:center}
 .on-w .on-logo{position:relative;z-index:1;width:150px;height:150px;border-radius:34px;box-shadow:0 22px 50px var(--onboarding-logo-shadow);filter:drop-shadow(0 0 28px var(--onboarding-logo-glow))}
+/* karşılama logosu: gövde resmi + üç küçük yıldız (yüzdeler gövde resmine göre) */
+.on-logo.wl{position:relative;background:transparent}
+.on-logo.wl .wl-body{position:absolute;inset:0;width:100%;height:100%;display:block}
+.on-logo.wl .wl-glow{position:absolute;left:67.2%;top:22.9%;width:34%;height:34%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.8) 0,rgba(255,238,205,.4) 38%,transparent 70%);
+  transform:translate(-50%,-50%);opacity:.45;animation:wlGlow 9s ease-in-out infinite}
+.on-logo.wl .wl-s{position:absolute;display:block;height:auto;pointer-events:none;will-change:transform,opacity;
+  animation-name:wlTwinkle;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+.on-logo.wl .wl-s2{left:23.29%;top:24.12%;width:21.34%}
+.on-logo.wl .wl-s1{left:69.45%;top:47.71%;width:8.56%;animation-duration:6.4s;animation-delay:-2.2s}
+.on-logo.wl .wl-s2a{clip-path:inset(0 0 56% 56%);animation-duration:8.6s;animation-delay:-4.1s}
+.on-logo.wl .wl-s2b{clip-path:inset(56% 56% 0 0);animation-duration:7.2s;animation-delay:-0.9s}
+@keyframes wlTwinkle{
+  0%,100%{opacity:.55;transform:translateY(0) scale(.92)}
+  50%{opacity:1;transform:translateY(-3px) scale(1.06)}
+}
+@keyframes wlGlow{
+  0%,100%{opacity:.3;transform:translate(-50%,-50%) scale(.92)}
+  50%{opacity:.8;transform:translate(-50%,-50%) scale(1.08)}
+}
 .on-slogan{margin:26px auto 0;max-width:15em;font-size:19px;font-weight:600;line-height:1.38;color:var(--ink);text-wrap:balance;letter-spacing:.1px}
 .on-w-foot{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;display:flex;flex-direction:column;align-items:center;gap:14px;
   animation:obFade .9s ease .5s backwards}

@@ -618,7 +618,15 @@ const obList = () => OB_STEPS.filter(s => (s.id !== "remind" || IS_NATIVE));
 
 /* Girişte logo canlıdır: çubuklar yükselir, yıldız parlar. */
 const OB_LOGO = BRAND_SVG.replace(/<rect x=/g, '<rect class="lg-b" x=').replace('<path d=', '<path class="lg-s" d=');
-const obLogo = (kind, attrs = "") => `<span class="on-logo-hit" data-logo="${kind}"><span class="on-logo${kind === "summary" ? " sm" : ""}"${attrs}>${OB_LOGO}</span></span>`;
+/* Karşılama logosu: gövde resmi + gövdeden silinmiş üç küçük yıldız katmanı.
+   Konumlar gövdeye (923×937) göre yüzde; logo 150 px'te ve her boyutta oturur.
+   İki yıldızlı resim iki kez kullanılır, her kopya clip-path ile tek yıldız gösterir. */
+const OB_WELCOME_LOGO = `<img class="wl-body" src="img/logo/govde.png" alt="" width="923" height="937" decoding="async">`
+  + `<i class="wl-glow" aria-hidden="true"></i>`
+  + `<img class="wl-s wl-s1" src="img/logo/yildiz-kucuk.png" alt="" width="79" height="79" decoding="async">`
+  + `<img class="wl-s wl-s2 wl-s2a" src="img/logo/yildiz-iki.png" alt="" width="197" height="197" decoding="async">`
+  + `<img class="wl-s wl-s2 wl-s2b" src="img/logo/yildiz-iki.png" alt="" width="197" height="197" decoding="async">`;
+const obLogo = (kind, attrs = "") => `<span class="on-logo-hit" data-logo="${kind}"><span class="on-logo${kind === "summary" ? " sm" : ""}${kind === "welcome" ? " wl" : ""}"${attrs}>${kind === "welcome" ? OB_WELCOME_LOGO : OB_LOGO}</span></span>`;
 const OB_LOGO_MOTION = { welcome:[460, 1.23, -5], build:[410, 1.18, 7], summary:[440, 1.21, 0] };
 const OB_FLAG_MOTION = { tr:[300, 1.19, -7], en:[360, 1.22, 6] };
 const OB_AVATAR_MOTION = {
