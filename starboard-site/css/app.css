@@ -357,6 +357,8 @@ main.on.bye{opacity:0;transform:scale(1.04);filter:blur(6px)}
 
 /* ara sahne */
 .on-build{justify-content:center;padding-bottom:12vh}
+/* Ara sahne de .on-w taşır: logo 150 px kalır, sarmalayıcı da 150 px olunca yatayda tam ortalanır. */
+.on-build .on-lw{width:150px;height:150px}
 .on-lw{position:relative;width:104px;height:104px;display:block}
 .on-orbit{position:absolute;inset:-34px;border-radius:50%;animation:obSpin 2.6s linear infinite}
 .on-orbit i{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--grad);left:50%;top:0;margin-left:-5px}
@@ -368,6 +370,7 @@ main.on.bye{opacity:0;transform:scale(1.04);filter:blur(6px)}
 .on-build .lg-b:nth-of-type(3){animation-delay:.24s}.on-build .lg-b:nth-of-type(4){animation-delay:.36s}
 @keyframes lgLoop{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
 .on-build h1{margin-top:44px}
+#ob-bl{max-width:100%;overflow-wrap:break-word}
 #ob-bl.flip{animation:obFlip .4s var(--e-out,ease)}
 @keyframes obFlip{from{opacity:0;transform:translateY(10px)}}
 

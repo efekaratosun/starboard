@@ -188,7 +188,28 @@ test("cheat: yedi gün bekleme, uygunluk kapısı, Bugün bloğu ve İngilizce",
   }
 });
 
-/* ---- program hesabı: bugünkü sonuçlar sabitlendi; istemeden değişirse test kalır ---- */
+test("ödül puanı: negatif P ekranda eksi görünmez, 0 yazılır", () => {
+  const prev = { state, tab, viewDate, notice };
+  try {
+    const profile = profileOf({ goal: "maintain" });
+    const program = buildProgram(profile, 82, 0);
+    const day = today4();
+    /* Girilmemiş gün -2 P üretir; hesap aynı kalır, yalnızca gösterim sıfıra çekilir. */
+    state = { profile, days: { [day]: {} }, cheat: { uses: [], lastUse: null } };
+    const mealIds = userMeals().map(m => m.id);
+    const period = cheatPeriod(state.days, mealIds, program.kcal, cheatBandsMap(program, profile, state.days), day);
+    eq(period.P, -2, "girilmemiş gün eksi P üretir");
+    const box = document.createElement("div");
+    box.innerHTML = cheatTodayBlock(state.days[day], program, day);
+    const stat = label => [...box.querySelectorAll(".stat")].find(s => s.textContent.includes(label));
+    eq(stat("Düzen puanı").querySelector(".num").textContent, "0");
+    eq(stat("Esneme payı").querySelector(".num").textContent, "0");
+    ok(![...box.querySelectorAll(".stat .num")].some(n => n.textContent.includes("-")), "eksi değer görünmemeli");
+  } finally {
+    ({ state, tab, viewDate, notice } = prev);
+    if (state) { tab = "today"; render(); } else state = null;
+  }
+});
 const GOLDEN = [
   [{}, 82, 0, { bmr:1788, tdee:2771, kcal:2771, protein:131, fat:77, carb:389, water:2870, floored:false }],
   [{ goal:"lose" }, 82, 0, { bmr:1788, tdee:2771, kcal:2272, protein:157, fat:63, carb:269, water:2870, floored:false }],
@@ -5292,6 +5313,63 @@ test("karşılama: Başlayalım ışık hızı geçişiyle ilk soruya geçer, ç
     sceneActive(false); sceneState = null;
     state = keep.st; ob = keep.ob; obStep = keep.step; app.innerHTML = "";
   }
+});
+
+test("plan kurulurken rastgele sporcu sözü; 1500 ms sonra aynı yerde sporcunun adı", async () => {
+  const keep = { random:Math.random, timer:window.setTimeout, ob, step:obStep, busy:obBusy };
+  try {
+    /* Üç sözden biri seçilir; seçim her açılışta değişebilir. */
+    const picked = new Set();
+    for (const r of [0, 0.34, 0.999]){
+      Math.random = () => r;
+      picked.add(obBuildQuote().by);
+    }
+    eq([...picked].sort(), ["Kobe Bryant", "Michael Jordan", "Muhammad Ali"]);
+
+    Math.random = () => 0.999;
+    const box = document.createElement("div");
+    box.innerHTML = obBuild();
+    const p = box.querySelector("#ob-bl");
+    eq(p.textContent, tx("Pes etme. Şimdi acı çek, hayatının geri kalanını şampiyon olarak yaşa."));
+    eq(p.dataset.by, "Muhammad Ali");
+
+    /* İngilizce arayüzde söz İngilizce, sporcu adı çevrilmez. */
+    await withLang("en", async () => {
+      Math.random = () => 0.34;
+      const en = document.createElement("div");
+      en.innerHTML = obBuild();
+      const ep = en.querySelector("#ob-bl");
+      eq(ep.textContent, "I've failed over and over and over again in my life. And that is why I succeed.");
+      eq(ep.dataset.by, "Michael Jordan");
+    });
+    Math.random = () => 0.999;
+
+    /* Ara sahne: aynı satır 1500 ms sonra yalnızca "— Sporcu adı" olur; 3100 ms süre korunur. */
+    ob = obDefaults(); obStep = 0; obBusy = false;
+    app.innerHTML = `<div class="on-bar" id="on-bar"><i></i></div><div class="on-stage" id="on-stage"></div><div class="on-nav" id="on-nav"></div>`;
+    const timers = [];
+    window.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+    obPlayBuild();
+    const line = document.getElementById("ob-bl");
+    eq(line.textContent, tx("Pes etme. Şimdi acı çek, hayatının geri kalanını şampiyon olarak yaşa."));
+    const flip = timers.find(t => t.ms === 1500);
+    ok(flip, "1500 ms zamanlayıcısı yok");
+    flip.fn();
+    eq(line.textContent, "— Muhammad Ali", "aynı satırda sporcunun adı");
+    eq(line.classList.contains("flip"), !reduceMotion(), "mevcut flip animasyonu korunmalı");
+    ok(timers.some(t => t.ms === 3100), "3100 ms ara sahne süresi korunmalı");
+  } finally {
+    window.setTimeout = keep.timer;
+    Math.random = keep.random;
+    ob = keep.ob; obStep = keep.step; obBusy = keep.busy;
+    app.replaceChildren();
+  }
+});
+
+test("plan hazırlanıyor: logo sarmalayıcısı logo ile aynı 150 px genişlikte, yatayda ortalı", async () => {
+  const css = await fetch("../starboard-site/css/app.css").then(r => r.text());
+  ok(/\.on-w \.on-logo\{[^}]*width:150px/.test(css), "ara sahne logosu 150 px");
+  ok(/\.on-build \.on-lw\{width:150px;height:150px\}/.test(css), "logo sarmalayıcısı da 150 px olmalı");
 });
 
 test("süre: seçilen hafta sayısı günlük kaloriyi belirler; kısa süre daha düşük kalori, alt sınırın altına inmez", () => {

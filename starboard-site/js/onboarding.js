@@ -680,13 +680,22 @@ function obWelcome(){
   </div>`;
 }
 
-/* Sorular bitince kısa bir ara sahne: plan kurulurken logo çalışır. */
-const OB_BUILD = ["mamba mentality", "starboard era"];
+/* Sorular bitince kısa bir ara sahne: plan kurulurken logo çalışır.
+   Her açılışta üç sporcu sözünden biri seçilir: önce söz, 1500 ms sonra aynı yerde sporcunun adı. */
+const OB_BUILD_QUOTES = [
+  { text:"Dinlenmeyi ortada değil, sonda yap.", by:"Kobe Bryant" },
+  { text:"Hayatımda defalarca, defalarca başarısız oldum. Başarılı olmamın nedeni de bu.", by:"Michael Jordan" },
+  { text:"Pes etme. Şimdi acı çek, hayatının geri kalanını şampiyon olarak yaşa.", by:"Muhammad Ali" }
+];
+function obBuildQuote(){
+  return OB_BUILD_QUOTES[Math.floor(Math.random() * OB_BUILD_QUOTES.length)] || OB_BUILD_QUOTES[0];
+}
 function obBuild(){
+  const q = obBuildQuote();
   return `<div class="on-q on-w on-build">
     <span class="on-lw"><span class="on-orbit" aria-hidden="true"><i></i><i></i><i></i></span>${obLogo("build")}</span>
     <h1 tabindex="-1" id="ob-build-title">${tx("Planın hazırlanıyor")}</h1>
-    <p class="on-tag" id="ob-bl">${OB_BUILD[0]}</p>
+    <p class="on-tag" id="ob-bl" data-by="${esc(q.by)}">${esc(tx(q.text))}</p>
   </div>`;
 }
 
@@ -854,7 +863,7 @@ function obPlayBuild(){
     document.getElementById("ob-build-title").focus({ preventScroll:true });
     const line = document.getElementById("ob-bl");
     setTimeout(() => {
-      line.textContent = OB_BUILD[1];
+      line.textContent = "— " + line.dataset.by;
       if (!reduceMotion()) line.classList.add("flip");
     }, 1500);
     setTimeout(() => { obBusy = false; renderOnboarding(1); window.scrollTo(0, 0); }, 3100);
