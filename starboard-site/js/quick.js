@@ -10,7 +10,7 @@ function openWeightSheet(){
   const close = () => sheetOut(el);
   const lw = lastWeight(), e = ensureDay(k);
   el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ws-h">
-    <div class="sheet-h"><span class="qs-logo">${BRAND_SVG}</span><b id="ws-h">${tx("Kilonu gir")}</b>
+    <div class="sheet-h"><span class="qs-logo">${BRAND_IMG}</span><b id="ws-h">${tx("Kilonu gir")}</b>
       <button class="sheet-x" aria-label="${tx("Kapat")}">×</button></div>
     <div class="row">
       <input id="qs-w" aria-label="${tx("Kilo ({0})", [(wUnit())])}" type="text" inputmode="decimal" placeholder="${lw !== null ? wNum(lw) : wUnit()}"

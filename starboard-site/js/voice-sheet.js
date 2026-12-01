@@ -269,7 +269,7 @@ function openMealSheet(){
   };
 
   el.innerHTML = `<div class="sheet vs" role="dialog" aria-modal="true" aria-labelledby="vs-t-h">
-    <div class="sheet-h"><span class="qs-logo">${BRAND_SVG}</span>
+    <div class="sheet-h"><span class="qs-logo">${BRAND_IMG}</span>
       <b id="vs-t-h">${tx("Yemek ekle")}</b>
       <button class="sheet-x" aria-label="${tx("Kapat")}">×</button></div>
     ${past ? `<div class="metric-note" style="margin:-2px 0 4px">${tx("{0} gününe yazılıyor.", [prettyDate(k)])}</div>` : ""}
