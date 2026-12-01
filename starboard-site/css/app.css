@@ -926,14 +926,15 @@ main .seg button[aria-current="true"]{background:var(--fill);color:var(--on-fill
 .wk-day.now i{color:var(--ink)}
 .wk-day.now.on{background:var(--fill)}
 
-/* takvim: işaretler 12 pt, veri olmayan gün kesik çizgili, açıklama tek satır + Simgeler */
+/* takvim: işaretler 14 pt, veri olmayan gün kesik çizgili, açıklama tek satır + Simgeler */
 .cal-day{min-height:54px;border-radius:13px}
 .cal-day[data-lv="e"]{background:transparent;border:1.5px dashed var(--tap-edge);color:var(--ink)}
 .cal-day[data-lv="t"]{color:var(--dtoday-ink)}
 .cal-day.future{opacity:.85;color:var(--muted)}
 .cal-wd{font-size:13px}
-.cal-marks{height:12px;gap:4px}
+.cal-marks{height:14px;gap:4px}
 .cal-marks i{width:12px;height:12px;opacity:.9}
+.cal-marks .cal-train{width:14px;height:14px;flex:0 0 14px;opacity:.95}
 .cal-marks i.m-w{border-radius:3px}
 .cal-marks i.m-k.out{box-shadow:inset 0 0 0 2px currentColor}
 .cal-lift{width:14px;height:14px;flex:0 0 14px;opacity:.95;stroke-width:2.6}
@@ -945,6 +946,10 @@ main .seg button[aria-current="true"]{background:var(--fill);color:var(--on-fill
 .cal-key i{width:12px;height:12px;opacity:.9}
 .cal-key i[data-lv="t"]{width:14px;height:14px;border-radius:4px;opacity:1}
 .cal-key .cal-lift{width:14px;height:14px}
+/* Antrenman açıklaması görünür tek satır: 16 pt simge + ad. */
+.cal-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--muted)}
+.cal-legend span{display:inline-flex;align-items:center;gap:5px}
+.cal-legend .ico{width:16px;height:16px;flex:0 0 16px}
 .cal-help{width:auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;margin-top:6px;font-size:15px;font-weight:700;background:transparent;box-shadow:inset 0 0 0 1.5px var(--tap-edge);color:var(--ink)}
 .cal-nav{border:1.5px solid var(--tap-edge)}
 
