@@ -53,7 +53,7 @@ function addShopItem(name, fromKey){
 /* Öneriler yalnızca geçmişte gerçekten kullanılan besinlerden gelir. */
 function shoppingSuggestions(){
   return favoriteFoods().filter(([k]) => !(state.customFoods || {})[k]).map(([k, v]) => ({
-    k, n:(foodOf(k) || {}).n || v.name || k, count:v.n || 0
+    k, n:(foodOf(k) || {}).n || v.name || k, count:v.n || 0, i:(foodOf(k) || {}).i
   }));
 }
 
@@ -71,7 +71,7 @@ function shoppingView(){
       ${suggestions.length ? suggestions.map(s => {
         const added = ownNames.has(shopNorm(s.n)) || items.some(x => x && x.k === s.k);
         return `<div class="rt">
-          <div class="m"><h3>${esc(s.n)}</h3><p>${s.count} ×</p></div>
+          <div class="m"><h3>${s.i ? icon(s.i, "shop-ic") : ""}${esc(s.n)}</h3><p>${s.count} ×</p></div>
           <button class="ghost" data-shop-suggest="${esc(s.k)}"${added ? " disabled" : ""}>${tx("Ekle")}</button>
         </div>`;
       }).join("") : `<div class="empty">${tx("Öneri yok.")}</div>`}
@@ -82,7 +82,7 @@ function shoppingView(){
     const id = shopItemId(x), on = !!P.checked[id];
     return `<div class="shop-entry">
       <button class="shop-row${on ? " on" : ""}" data-shop-item-check="${esc(id)}" aria-pressed="${on}">
-        <span class="shop-ck" aria-hidden="true">${on ? icon("check") : ""}</span><span class="shop-t">${esc(shopItemName(x))}</span>
+        <span class="shop-ck" aria-hidden="true">${on ? icon("check") : ""}</span><span class="shop-t">${x && x.i ? icon(x.i, "shop-ic") : ""}${esc(shopItemName(x))}</span>
       </button>
       ${x.custom ? "" : `<button class="del" data-shop-item-del="${esc(id)}" aria-label="${tx("Listeden çıkar")}">×</button>`}
     </div>`;

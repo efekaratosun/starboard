@@ -5959,22 +5959,22 @@ test("takvim: programsız profilde tür simgesi ve açıklama yok; gün numaras�
   } finally { calViewReset(); }
 });
 
-test("takvim: tür açıklaması programdaki adlarla; İngilizcede Push/Rest ve aria tür adı", async () => {
+test("takvim: tür açıklaması programdaki adlarla; İngilizcede Pull/Rest ve aria tür adı", async () => {
   try {
     const program = await calPplMonth();
     const leg = app.querySelector(".cal-legend");
     ok(leg, "açıklama yok");
     const trText = leg.textContent;
-    for (const name of ["İtiş", "Çekiş", "Bacak", "Dinlenme"]) ok(trText.includes(name), "TR: " + name);
+    for (const name of ["Tüm vücut", "Çekiş", "Bacak", "Dinlenme"]) ok(trText.includes(name), "TR: " + name);
     const restWd = program.training.days.find(d => !d.b).wd;
-    const pushWd = program.training.days.find(d => d.b && d.icon === "push").wd;
+    const pushWd = program.training.days.find(d => d.b && d.icon === "pull").wd;
     const restKey = [...app.querySelectorAll(".cal-day[data-day]")].find(b => isoWeekday(b.dataset.day) === restWd).dataset.day;
     const pushKey = [...app.querySelectorAll(".cal-day[data-day]")].find(b => isoWeekday(b.dataset.day) === pushWd).dataset.day;
     await withLang("en", () => {
       render();
       const enLeg = app.querySelector(".cal-legend");
-      ok(enLeg.textContent.includes("Push") && enLeg.textContent.includes("Rest"), enLeg.textContent);
-      ok(app.querySelector(`.cal-day[data-day="${pushKey}"]`).getAttribute("aria-label").includes("Push"));
+      ok(enLeg.textContent.includes("Pull") && enLeg.textContent.includes("Rest"), enLeg.textContent);
+      ok(app.querySelector(`.cal-day[data-day="${pushKey}"]`).getAttribute("aria-label").includes("Pull"));
       ok(app.querySelector(`.cal-day[data-day="${restKey}"]`).getAttribute("aria-label").includes("Rest"));
     });
   } finally { calViewReset(); }
@@ -5984,7 +5984,7 @@ test("takvim: kilo/kalori işaretleri tür simgesiyle; öneride yulaf simgeli, e
   try {
     const program = await calPplMonth();
     const k = [...app.querySelectorAll(".cal-day[data-day]")]
-      .map(b => b.dataset.day).find(d => trainType(d, program) === "push");
+      .map(b => b.dataset.day).find(d => trainType(d, program) === "pull");
     ensureDay(k);
     state.days[k].weight = 80;
     state.days[k].kcal = program.kcal;
@@ -5992,7 +5992,7 @@ test("takvim: kilo/kalori işaretleri tür simgesiyle; öneride yulaf simgeli, e
     render();
     const marks = app.querySelector(`.cal-day[data-day="${k}"] .cal-marks`);
     ok(marks.querySelector(".m-w") && marks.querySelector(".m-k"), "kilo ve kalori işareti");
-    ok(marks.querySelector(".cal-train use[href='#i-push']"), "tür simgesi korunur");
+    ok(marks.querySelector(".cal-train use[href='#i-pull']"), "tür simgesi korunur");
 
     const slot = slotList()[0][0];
     state.days[today()].log = [logItem("yulaf", 40, slot, 1), logItem("yulaf", 40, slot, 2)];
