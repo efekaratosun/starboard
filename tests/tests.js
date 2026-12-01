@@ -5304,7 +5304,7 @@ test("karşılama: logo + tek slogan, dikdörtgen bayraklar, birim menüsü ve h
   }
 });
 
-test("karşılama: yeni logo gövde resmi + üç küçük yıldız katmanı; diğer adımlar SVG işarette kalır", async () => {
+test("karşılama: yeni logo gövde resmi + üç küçük yıldız katmanı; diğer adımlar yeni PNG işarette", async () => {
   const keep = { st:state, ob, step:obStep };
   try {
     state = null; ob = null; obStep = 0; app.innerHTML = "";
@@ -5324,11 +5324,15 @@ test("karşılama: yeni logo gövde resmi + üç küçük yıldız katmanı; di�
     eq(stars.filter(s => /yildiz-iki\.png$/.test(s.getAttribute("src"))).length, 2, "iki yıldızlı resim iki kez kullanılmalı");
     ok(stars.every(s => s.getAttribute("alt") === "" && s.getAttribute("width") && s.getAttribute("height")), "yıldız katmanları dekoratif ve boyutlu olmalı");
     ok(logo.querySelector(".wl-glow"), "büyük yıldızın parıltı katmanı yok");
-    /* 'build' ve 'summary' aynı kalır: SVG marka işareti. */
+    /* 'build' ve 'summary' yeni uygulama logosunu (PNG) kullanır. */
     const build = document.createElement("div"); build.innerHTML = obLogo("build");
-    ok(build.querySelector(".on-logo:not(.wl) svg"), "build logosu SVG kalmalı");
+    const buildImg = build.querySelector(".on-logo:not(.wl) img");
+    ok(buildImg && /img\/logo\/logo-app\.png$/.test(buildImg.getAttribute("src")), "build logosu yeni PNG olmalı");
+    eq(buildImg.getAttribute("alt"), "");
     const summary = document.createElement("div"); summary.innerHTML = obLogo("summary");
-    ok(summary.querySelector(".on-logo.sm:not(.wl) svg"), "summary logosu SVG kalmalı");
+    const summaryImg = summary.querySelector(".on-logo.sm:not(.wl) img");
+    ok(summaryImg && /img\/logo\/logo-app\.png$/.test(summaryImg.getAttribute("src")), "summary logosu yeni PNG olmalı");
+    ok(!build.querySelector("svg") && !summary.querySelector("svg"), "eski çubuk/yıldız SVG kalmamalı");
   } finally {
     sceneActive(false); sceneState = null;
     state = keep.st; ob = keep.ob; obStep = keep.step; app.innerHTML = "";
@@ -5353,7 +5357,7 @@ test("karşılama logosu: yüzde konumlar, yavaş animasyonlar, azaltılmış ha
   ok(/@keyframes wlGlow\{/.test(css), "büyük yıldızın nefesi yok");
   ok(/prefers-reduced-motion: reduce\)\{\s*\*\{transition:none !important;animation:none !important\}/.test(css), "azaltılmış harekette animasyon kapanmalı");
   const sw = await fetch("../starboard-site/sw.js").then(r => r.text());
-  for (const f of ["img/logo/govde.png", "img/logo/yildiz-kucuk.png", "img/logo/yildiz-iki.png"]) ok(sw.includes(`"${f}"`), f + " sw.js listesinde değil");
+  for (const f of ["img/logo/govde.png", "img/logo/logo-app.png", "img/logo/yildiz-kucuk.png", "img/logo/yildiz-iki.png"]) ok(sw.includes(`"${f}"`), f + " sw.js listesinde değil");
 });
 
 test("karşılama: Başlayalım ışık hızı geçişiyle ilk soruya geçer, çizgiler sonra temizlenir", async () => {
@@ -5384,7 +5388,7 @@ test("karşılama: Başlayalım ışık hızı geçişiyle ilk soruya geçer, ç
   }
 });
 
-test("plan kurulurken rastgele sporcu sözü; 1500 ms sonra aynı yerde sporcunun adı", async () => {
+test("plan kurulurken rastgele sporcu sözü; söz ve ad aynı anda, ara sahne 6000 ms", async () => {
   const keep = { random:Math.random, timer:window.setTimeout, ob, step:obStep, busy:obBusy };
   try {
     /* Üç sözden biri seçilir; seçim her açılışta değişebilir. */
@@ -5398,9 +5402,11 @@ test("plan kurulurken rastgele sporcu sözü; 1500 ms sonra aynı yerde sporcunu
     Math.random = () => 0.999;
     const box = document.createElement("div");
     box.innerHTML = obBuild();
-    const p = box.querySelector("#ob-bl");
+    const p = box.querySelector("#ob-bl"), by = box.querySelector("#ob-by");
     eq(p.textContent, tx("Pes etme. Şimdi acı çek, hayatının geri kalanını şampiyon olarak yaşa."));
-    eq(p.dataset.by, "Muhammad Ali");
+    eq(by.textContent, "— Muhammad Ali", "sporcunun adı sözün hemen altında ayrı satırda");
+    ok(p.nextElementSibling === by, "ad sözden sonra gelmeli");
+    ok(!p.dataset.by, "data-by artık gerekmiyor");
 
     /* İngilizce arayüzde söz İngilizce, sporcu adı çevrilmez. */
     await withLang("en", async () => {
@@ -5409,24 +5415,22 @@ test("plan kurulurken rastgele sporcu sözü; 1500 ms sonra aynı yerde sporcunu
       en.innerHTML = obBuild();
       const ep = en.querySelector("#ob-bl");
       eq(ep.textContent, "I've failed over and over and over again in my life. And that is why I succeed.");
-      eq(ep.dataset.by, "Michael Jordan");
+      eq(en.querySelector("#ob-by").textContent, "— Michael Jordan");
     });
     Math.random = () => 0.999;
 
-    /* Ara sahne: aynı satır 1500 ms sonra yalnızca "— Sporcu adı" olur; 3100 ms süre korunur. */
+    /* Ara sahne: söz ve ad aynı anda görünür; isim değiştirme zamanlayıcısı yok, 6000 ms sürer. */
     ob = obDefaults(); obStep = 0; obBusy = false;
     app.innerHTML = `<div class="on-bar" id="on-bar"><i></i></div><div class="on-stage" id="on-stage"></div><div class="on-nav" id="on-nav"></div>`;
     const timers = [];
     window.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
     obPlayBuild();
-    const line = document.getElementById("ob-bl");
-    eq(line.textContent, tx("Pes etme. Şimdi acı çek, hayatının geri kalanını şampiyon olarak yaşa."));
-    const flip = timers.find(t => t.ms === 1500);
-    ok(flip, "1500 ms zamanlayıcısı yok");
-    flip.fn();
-    eq(line.textContent, "— Muhammad Ali", "aynı satırda sporcunun adı");
-    eq(line.classList.contains("flip"), !reduceMotion(), "mevcut flip animasyonu korunmalı");
-    ok(timers.some(t => t.ms === 3100), "3100 ms ara sahne süresi korunmalı");
+    eq(document.getElementById("ob-bl").textContent, tx("Pes etme. Şimdi acı çek, hayatının geri kalanını şampiyon olarak yaşa."));
+    eq(document.getElementById("ob-by").textContent, "— Muhammad Ali");
+    ok(!timers.some(t => t.ms === 1500), "1500 ms isim değiştirme zamanlayıcısı kalkmalı");
+    ok(timers.some(t => t.ms === 6000), "ara sahne 6000 ms sürmeli");
+    ok(obBusy, "bekleme sırasında ilerleme kapalı olmalı");
+    ok(document.getElementById("on-nav").classList.contains("hide"), "bekleme sırasında düğme yok");
   } finally {
     window.setTimeout = keep.timer;
     Math.random = keep.random;
@@ -5435,10 +5439,15 @@ test("plan kurulurken rastgele sporcu sözü; 1500 ms sonra aynı yerde sporcunu
   }
 });
 
-test("plan hazırlanıyor: logo sarmalayıcısı logo ile aynı 150 px genişlikte, yatayda ortalı", async () => {
+test("plan hazırlanıyor: logo 150 px, yumuşak nefes; eski çubuk animasyonu yok", async () => {
   const css = await fetch("../starboard-site/css/app.css").then(r => r.text());
   ok(/\.on-w \.on-logo\{[^}]*width:150px/.test(css), "ara sahne logosu 150 px");
   ok(/\.on-build \.on-lw\{width:150px;height:150px\}/.test(css), "logo sarmalayıcısı da 150 px olmalı");
+  ok(/\.on-build \.on-logo,\.on-s \.on-logo\{[^}]*lgBreathe 4s/.test(css), "build ve summary logosu nefes almalı");
+  ok(/@keyframes lgBreathe\{0%,100%\{transform:scale\(1\)\}50%\{transform:scale\(1\.04\)\}\}/.test(css), "nefes 1↔1.04 olmalı");
+  ok(!/\.lg-b/.test(css) && !/@keyframes lgLoop/.test(css), "eski çubuk animasyonu kalkmalı");
+  ok(/\.on-by\{[^}]*font-size:14px[^}]*opacity:\.78/.test(css), "sporcu adı daha küçük ve soluk olmalı");
+  ok(!/#ob-bl\.flip/.test(css), "eski flip animasyonu kalkmalı");
 });
 
 test("süre: seçilen hafta sayısı günlük kaloriyi belirler; kısa süre daha düşük kalori, alt sınırın altına inmez", () => {

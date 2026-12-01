@@ -125,7 +125,7 @@ function settingsView(){
   ${aboutSection()}
 
   <div class="brand-foot">
-    <span class="brand-i">${BRAND_SVG}</span>
+    <span class="brand-i">${BRAND_IMG}</span>
     <div><b>${tx("Starboard")}</b><i>${IS_NATIVE
       ? tx("Sürüm {0} · veriler yalnızca bu cihazda saklanır; barkod okuttuğunda yalnızca barkod numarası gönderilir.", [(APP_VERSION)])
       : tx("Sürüm {0} · veriler yalnızca bu cihazda saklanır, hiçbir yere gönderilmez.", [(APP_VERSION)])}</i></div>
