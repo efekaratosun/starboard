@@ -3,6 +3,14 @@
 Sürüm numarası `starboard-site/js/storage.js` içindeki `APP_VERSION` değeridir ve Ayarlar'ın altında görünür.
 Biçim: ANA.ÖZELLİK.DÜZELTME. Veri biçimi değişirse ayrıca `SCHEMA` artırılır ve bir göç adımı eklenir.
 
+## 1.27.6 (yayınlanmadı)
+
+### Değişti
+- Antrenman simgeleri (itiş, çekiş, bacak, koşu, yoga, dinlenme, tüm vücut, core) ve 14 besin grubu simgesi yeni, dolgulu ve iki tonlu çizimlerle yenilendi.
+- Takvimde her günün hücresinde o günün antrenman türünün simgesi var; altında hangi simgenin ne olduğunu gösteren açıklama satırı çıkar.
+- Alışveriş listesinde ve önerilerde ürünlerin yanında besin grubu simgesi görünür.
+- İngilizce dilinde yeni antrenman türü adları eklendi.
+
 ## 1.27.5 (yayınlanmadı)
 
 ### Değişti
