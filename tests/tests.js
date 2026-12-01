@@ -5828,3 +5828,51 @@ test("doğrudan dinleme: anlaşılmayan söz yazı ekranına metinle döner; ipu
     ok(new Set(h).size === h.length, "ipuçlarında tekrar var");
   } finally { speechCleanup(); }
 });
+
+/* ---- iki tonlu antrenman ve besin simgeleri (sprite / tokens / components) ---- */
+const symBlock = (html, id) => {
+  const re = new RegExp(`<symbol id="${id}"[\\s\\S]*?</symbol>`);
+  return (html.match(re) || [null])[0];
+};
+
+test("simgeler: antrenman sprite kimlikleri iki tonlu dolgu kullanır; eski bacak parçaları yok", async () => {
+  const html = await fetch("../starboard-site/index.html").then(r => r.text());
+  for (const id of ["push", "pull", "legs", "run", "yoga", "rest", "fullbody", "core"]) {
+    const block = symBlock(html, `i-${id}`);
+    ok(block, `i-${id} yok`);
+    ok(block.includes("var(--ic-m)") && block.includes('stroke="none"'), `i-${id}: --ic-m ve stroke=none`);
+  }
+  for (const bad of ["s-legA", "s-legB", "s-legC"]) ok(!html.includes(`id="${bad}"`), bad + " kalmamalı");
+});
+
+test("simgeler: on dört besin sembolü var; soluk tonlar --f-* ile, ham soluk hex yok", async () => {
+  const html = await fetch("../starboard-site/index.html").then(r => r.text());
+  const foods = ["egg", "poultry", "fish", "meat", "dairy", "legume", "grain", "bread", "potato", "fruit", "oil", "nuts", "avocado", "veg"];
+  eq(foods.filter(id => html.includes(`id="i-${id}"`)).length, foods.length, "14 besin sembolü");
+  for (const h of ["#f4ecd8", "#f7dccb", "#fbe6b8", "#f7efd0", "#bfe3f5", "#f3d7a3"])
+    ok(!html.toLowerCase().includes(h), h + " index.html'de kalmamalı");
+  ok(/var\(--f-[^)]+\)/.test(html), "soluk tonlar --f-* ile");
+  for (const sat of ["#d98a4a", "#c9473d", "#e5483f", "#3f8f2e"]) ok(html.includes(sat), "doymuş renk " + sat);
+});
+
+test("simgeler: arayüz ve eski hareket sembolleri sprite'ta duruyor", async () => {
+  const html = await fetch("../starboard-site/index.html").then(r => r.text());
+  for (const id of ["skill", "walk", "swim", "gear", "check", "close", "plan", "day", "today"])
+    ok(html.includes(`id="i-${id}"`), `i-${id} yok`);
+});
+
+test("tokens: besin soluk tonları color-mix ile mürekkebe bağlı", async () => {
+  const css = await fetch("../starboard-site/css/tokens.css").then(r => r.text());
+  for (const v of ["--f-bone", "--f-bone-shade", "--f-fat-trim", "--f-bread-line", "--f-oil-label", "--f-fish-belly", "--f-egg-shell"]) {
+    ok(new RegExp(v + ":color-mix\\([^)]*var\\(--ink\\)").test(css), v + " color-mix(--ink) ile tanımlı değil");
+  }
+});
+
+test("components: antrenman simge tonları ve takvim .cal-train", async () => {
+  const css = await fetch("../starboard-site/css/components.css").then(r => r.text());
+  const ico = (css.match(/\.ico\{[^}]*\}/) || [""])[0];
+  for (const v of ["--ic-m:", "--ic-d:", "--ic-l:", "--ic-w:"]) ok(ico.includes(v), ".ico içinde " + v);
+  for (const t of ["push", "pull", "legs", "run", "yoga", "rest", "fullbody", "core"])
+    ok(css.includes(`.ico-wrap[data-i="${t}"] .ico{--ic-m:`), t + " --ic-m eşlemesi yok");
+  ok(/\.cal-train\{[^}]*--ic-m:/.test(css), ".cal-train --ic-m yok");
+});
