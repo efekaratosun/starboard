@@ -3,6 +3,12 @@
 Sürüm numarası `starboard-site/js/storage.js` içindeki `APP_VERSION` değeridir ve Ayarlar'ın altında görünür.
 Biçim: ANA.ÖZELLİK.DÜZELTME. Veri biçimi değişirse ayrıca `SCHEMA` artırılır ve bir göç adımı eklenir.
 
+## 1.27.5 (yayınlanmadı)
+
+### Değişti
+- Eski çubuklu logo her yerde yeni logoyla değişti: uygulama içi, ana ekran ve iPhone ikonu, açılış ekranı.
+- "Planın hazırlanıyor" ekranında sporcunun adı sözün hemen altında, söz ile birlikte görünüyor; ekran 6 saniye sürüyor.
+
 ## 1.27.4 (yayınlanmadı)
 
 ### Değişti

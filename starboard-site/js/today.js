@@ -307,7 +307,7 @@ function todayView(entry, program, key){
   ${cheatTodayBlock(entry, program, key)}
   ${eveningLine(entry, program, key)}
   ${program ? goalHero(key, sc) : `<section class="welcome">
-    <span class="brand-i">${BRAND_SVG}</span>
+    <span class="brand-i">${BRAND_IMG}</span>
     <b>${tx("Starboard hazır")}</b>
     <i>${tx("Kilonu girdiğinde günün hedefleri burada belirir.")}</i>
     <button id="np-go">${tx("Kilonu gir")}</button>

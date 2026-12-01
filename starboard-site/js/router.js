@@ -58,7 +58,7 @@ function render(){
   if (_s1 || _s2) { calcReset(); saveState(state); }
   const party = onToday() && !wasAll && allDoneNow() && render.ready;
   const noProgram = `<section class="welcome">
-    <span class="brand-i">${BRAND_SVG}</span>
+    <span class="brand-i">${BRAND_IMG}</span>
     <b>${tx("Starboard hazır")}</b>
     <i>${tx("Kilonu girdiğinde kalori hedefin ve antrenman programın burada belirir.")}</i>
     <button id="np-go">${tx("Kilonu gir")}</button>

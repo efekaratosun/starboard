@@ -154,8 +154,8 @@ function obDefaults(){
 }
 const OB_DEFAULT_DAYS = a => PATTERN[(a === "sedentary" || a === "light") ? 3 : a === "moderate" ? 4 : a === "veryActive" ? 7 : 5].slice();
 
-/* Marka işareti: ikonun aynısı, ilk adımda gösterilir. */
-const BRAND_SVG = `<svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="sbi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--logo-gradient-start)"/><stop offset="1" stop-color="var(--logo-gradient-end)"/></linearGradient></defs><rect width="180" height="180" rx="40" fill="url(#sbi)"/><g fill="var(--logo-ink)"><rect x="39.0" y="125.2" width="17.6" height="16.9" rx="6.0"/><rect x="63.6" y="107.6" width="17.6" height="34.5" rx="6.0"/><rect x="88.2" y="90.7" width="17.6" height="51.3" rx="6.0"/><rect x="112.9" y="73.1" width="17.6" height="68.9" rx="6.0"/><path d="M121.6 26.7 L125.5 41.1 L139.9 45.0 L125.5 48.9 L121.6 63.3 L117.8 48.9 L103.4 45.0 L117.8 41.1Z"/></g></svg>`;
+/* Marka işareti: uygulama logosu; köşeleri kendi içinde yuvarlak, tek görsel. */
+const BRAND_IMG = `<img src="img/logo/logo-app.png" alt="" width="384" height="390" decoding="async">`;
 
 /* ---- ilk giriş: konuya göre beş ekran ----
    Seçimler yalnızca işaretlenir; sonraki ekrana hep "İleri" ile geçilir. */
@@ -616,8 +616,6 @@ const OB_STEPS = [
 ];
 const obList = () => OB_STEPS.filter(s => (s.id !== "remind" || IS_NATIVE));
 
-/* Girişte logo canlıdır: çubuklar yükselir, yıldız parlar. */
-const OB_LOGO = BRAND_SVG.replace(/<rect x=/g, '<rect class="lg-b" x=').replace('<path d=', '<path class="lg-s" d=');
 /* Karşılama logosu: gövde resmi + gövdeden silinmiş üç küçük yıldız katmanı.
    Konumlar gövdeye (923×937) göre yüzde; logo 150 px'te ve her boyutta oturur.
    İki yıldızlı resim iki kez kullanılır, her kopya clip-path ile tek yıldız gösterir. */
@@ -626,7 +624,7 @@ const OB_WELCOME_LOGO = `<img class="wl-body" src="img/logo/govde.png" alt="" wi
   + `<img class="wl-s wl-s1" src="img/logo/yildiz-kucuk.png" alt="" width="79" height="79" decoding="async">`
   + `<img class="wl-s wl-s2 wl-s2a" src="img/logo/yildiz-iki.png" alt="" width="197" height="197" decoding="async">`
   + `<img class="wl-s wl-s2 wl-s2b" src="img/logo/yildiz-iki.png" alt="" width="197" height="197" decoding="async">`;
-const obLogo = (kind, attrs = "") => `<span class="on-logo-hit" data-logo="${kind}"><span class="on-logo${kind === "summary" ? " sm" : ""}${kind === "welcome" ? " wl" : ""}"${attrs}>${kind === "welcome" ? OB_WELCOME_LOGO : OB_LOGO}</span></span>`;
+const obLogo = (kind, attrs = "") => `<span class="on-logo-hit" data-logo="${kind}"><span class="on-logo${kind === "summary" ? " sm" : ""}${kind === "welcome" ? " wl" : ""}"${attrs}>${kind === "welcome" ? OB_WELCOME_LOGO : BRAND_IMG}</span></span>`;
 const OB_LOGO_MOTION = { welcome:[460, 1.23, -5], build:[410, 1.18, 7], summary:[440, 1.21, 0] };
 const OB_FLAG_MOTION = { tr:[300, 1.19, -7], en:[360, 1.22, 6] };
 const OB_AVATAR_MOTION = {
@@ -689,7 +687,7 @@ function obWelcome(){
 }
 
 /* Sorular bitince kısa bir ara sahne: plan kurulurken logo çalışır.
-   Her açılışta üç sporcu sözünden biri seçilir: önce söz, 1500 ms sonra aynı yerde sporcunun adı. */
+   Her açılışta üç sporcu sözünden biri seçilir; söz ve sporcunun adı aynı anda görünür. */
 const OB_BUILD_QUOTES = [
   { text:"Dinlenmeyi ortada değil, sonda yap.", by:"Kobe Bryant" },
   { text:"Hayatımda defalarca, defalarca başarısız oldum. Başarılı olmamın nedeni de bu.", by:"Michael Jordan" },
@@ -703,7 +701,8 @@ function obBuild(){
   return `<div class="on-q on-w on-build">
     <span class="on-lw"><span class="on-orbit" aria-hidden="true"><i></i><i></i><i></i></span>${obLogo("build")}</span>
     <h1 tabindex="-1" id="ob-build-title">${tx("Planın hazırlanıyor")}</h1>
-    <p class="on-tag" id="ob-bl" data-by="${esc(q.by)}">${esc(tx(q.text))}</p>
+    <p class="on-tag" id="ob-bl">${esc(tx(q.text))}</p>
+    <p class="on-by" id="ob-by">— ${esc(q.by)}</p>
   </div>`;
 }
 
@@ -869,12 +868,7 @@ function obPlayBuild(){
     obMount(stage, obBuild(), 1);
     obBusy = true;
     document.getElementById("ob-build-title").focus({ preventScroll:true });
-    const line = document.getElementById("ob-bl");
-    setTimeout(() => {
-      line.textContent = "— " + line.dataset.by;
-      if (!reduceMotion()) line.classList.add("flip");
-    }, 1500);
-    setTimeout(() => { obBusy = false; renderOnboarding(1); window.scrollTo(0, 0); }, 3100);
+    setTimeout(() => { obBusy = false; renderOnboarding(1); window.scrollTo(0, 0); }, 6000);
   });
 }
 
