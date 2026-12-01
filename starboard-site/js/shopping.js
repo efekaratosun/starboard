@@ -20,11 +20,15 @@ function shopItems(){
   return Array.isArray(items) ? items : [];
 }
 function shopOwnItems(){
-  const manual = shopItems();
+  const manual = shopItems().map(x => {
+    if (!x || typeof x === "string" || !x.k) return x;
+    const f = foodOf(x.k);
+    return f && f.i ? { ...x, i:f.i } : x;
+  });
   const names = new Set(manual.map(x => shopNorm(shopItemName(x))));
   const custom = Object.entries(state.customFoods || {}).filter(([, f]) => f && typeof f.n === "string")
     .filter(([k, f]) => automaticFoodAllowed(k) && !names.has(shopNorm(f.n)))
-    .map(([k, f]) => ({ id:k, n:f.n, k, custom:true }));
+    .map(([k, f]) => ({ id:k, n:f.n, k, custom:true, i:f.i }));
   return custom.concat(manual);
 }
 function ensureShopItems(){
