@@ -3,6 +3,14 @@
 Sürüm numarası `starboard-site/js/storage.js` içindeki `APP_VERSION` değeridir ve Ayarlar'ın altında görünür.
 Biçim: ANA.ÖZELLİK.DÜZELTME. Veri biçimi değişirse ayrıca `SCHEMA` artırılır ve bir göç adımı eklenir.
 
+## 1.27.4 (yayınlanmadı)
+
+### Değişti
+- Giriş ekranında yeni logo: küçük yıldızlar çok yavaş parlıyor ve süzülüyor, büyük yıldızın parıltısı nefes alıyor; arkadaki yıldız ve toz hareketi yavaşladı. Hareket azaltma açıksa logo sabit kalır.
+
+### Düzeltildi
+- Takımyıldız testleri ayın ilk günü bozulmasın diye sabit bir tarihe bağlandı.
+
 ## 1.27.3 (yayınlanmadı)
 
 ### Düzeltildi
