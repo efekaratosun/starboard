@@ -4161,6 +4161,23 @@ test("antrenman: yeni ekranlar İngilizcede tam çevrilir ve erişilebilir", asy
 });
 
 /* ---- haftanın takımyıldızı (1.11.0) ---- */
+/* Takımyıldız testleri sabit bir güne bağlanır (20 Temmuz 2026, Pazartesi). Günler "bugünden geriye"
+   kurulduğu için gerçek tarih ay başına denk gelince testin günleri önceki aya taşıyor, seçilen
+   takımyıldız ve yıldız sayısı değişiyordu. Sabit günde bütün test günleri aynı ayın içinde kalır. */
+const SKY_TEST_DAY = "2026-07-20";
+const withSkyDay = async fn => {
+  const RealDate = window.Date, fixed = new RealDate(SKY_TEST_DAY + "T12:00:00");
+  function FakeDate(...a){
+    if (!(this instanceof FakeDate)) return new RealDate(fixed).toString();
+    return a.length ? new RealDate(...a) : new RealDate(fixed.getTime());
+  }
+  FakeDate.now = () => fixed.getTime();
+  FakeDate.parse = RealDate.parse;
+  FakeDate.UTC = RealDate.UTC;
+  FakeDate.prototype = RealDate.prototype;
+  window.Date = FakeDate;
+  try { return await fn(); } finally { window.Date = RealDate; }
+};
 /* Programsız profil; full(k) günü eksiksiz, part(k) suyu eksik doldurur. Testler geçmiş haftaları kullanır
    ki haftanın hangi günü çalıştığı fark etmesin. */
 const skyFx = async () => {
@@ -4234,7 +4251,7 @@ test("takımyıldız: mevsime göre seçilir; kazanılmamış önce, geçen tekr
   eq(pickConst("2026-11-10", {}, null).m.includes(11), true);
 });
 
-test("takımyıldız: her tam gün sıradaki yıldızı yakar; şekil tamamlanınca sıradaki başlar; hafta sınırı yok", async () => {
+test("takımyıldız: her tam gün sıradaki yıldızı yakar; şekil tamamlanınca sıradaki başlar; hafta sınırı yok", () => withSkyDay(async () => {
   try {
     const { full, part } = await skyFx();
     const c0 = skyRuns()[0].c, N = c0.p.length;
@@ -4266,7 +4283,7 @@ test("takımyıldız: her tam gün sıradaki yıldızı yakar; şekil tamamlanı
     /* tam gün olmayan gün sayılmaz */
     eq(skyRuns().flatMap(r => r.days).every(k => fullDay(k)), true);
   } finally { skyDone(); }
-});
+}));
 
 test("takımyıldız: eski kayıt (state.sky, skyClosed) silinmez, okunmaya devam eder; yeni model eski haftalık adlara bağlı değil", async () => {
   try {
@@ -4485,7 +4502,7 @@ test("şerit: gün tamamlanınca bugünün yıldızı bir kez yansır ve tek tit
   } finally { haptic = realHaptic; skyDone(); }
 });
 
-test("atlas: tam şemada 9 takımyıldız, kazanılanlar sayılır; dokununca kazanıldığı tarihler; Grafikler'de yok", async () => {
+test("atlas: tam şemada 9 takımyıldız, kazanılanlar sayılır; dokununca kazanıldığı tarihler; Grafikler'de yok", () => withSkyDay(async () => {
   try {
     const { full } = await skyFx();
     const c0 = skyRuns()[0].c, N = c0.p.length;
@@ -4516,9 +4533,9 @@ test("atlas: tam şemada 9 takımyıldız, kazanılanlar sayılır; dokununca ka
     tab = "calendar"; render();
     ok(!app.querySelector(".atl, .sky-grid"), "takvimde eski galeri yok");
   } finally { skyDone(); }
-});
+}));
 
-test("takımyıldız tamamlanınca: bir kez çıkar, eskisi sessiz geçer, Neler yeni ile aynı anda açılmaz", async () => {
+test("takımyıldız tamamlanınca: bir kez çıkar, eskisi sessiz geçer, Neler yeni ile aynı anda açılmaz", () => withSkyDay(async () => {
   try {
     const { full } = await skyFx();
     const c0 = skyRuns()[0].c, N = c0.p.length;
@@ -4556,7 +4573,7 @@ test("takımyıldız tamamlanınca: bir kez çıkar, eskisi sessiz geçer, Neler
     document.querySelector("#wn-ok").click();
     ok(document.querySelector("#wc-t"), "kapanınca takımyıldız penceresi");
   } finally { skyDone(); }
-});
+}));
 
 test("veri sürümü: 2 -> 3 takımyıldız kaydı; eski haftalar eski adıyla, yedekle uyumlu", async () => {
   const s = await loadFixture();
@@ -4625,7 +4642,7 @@ test("veri sürümü: 3 -> 4 ödül öğünü kaydı; ikinci göç değiştirmez
   eq(c.cheat, { uses: [], lastUse: null }, "eksik uses tamamlanır");
 });
 
-test("takımyıldız: İngilizcede tam çevrilir; pencereler erişilebilir", async () => {
+test("takımyıldız: İngilizcede tam çevrilir; pencereler erişilebilir", () => withSkyDay(async () => {
   try {
     await withLang("en", async () => {
       const { full } = await skyFx();
@@ -4652,7 +4669,7 @@ test("takımyıldız: İngilizcede tam çevrilir; pencereler erişilebilir", asy
       eq([...I18N_MISSING], [], "İngilizce karşılığı olmayan metinler");
     });
   } finally { skyDone(); }
-});
+}));
 test("C-08: günlük kilo kg ve lb olarak doğrulanır, bozuk kilo hedefleri bozmaz", async () => {
   const previous = state;
   const originalRender = render;
