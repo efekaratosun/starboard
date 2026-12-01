@@ -5876,3 +5876,130 @@ test("components: antrenman simge tonları ve takvim .cal-train", async () => {
     ok(css.includes(`.ico-wrap[data-i="${t}"] .ico{--ic-m:`), t + " --ic-m eşlemesi yok");
   ok(/\.cal-train\{[^}]*--ic-m:/.test(css), ".cal-train --ic-m yok");
 });
+
+/* ---- takvim antrenman türü simgeleri (PPL5, açıklama, işaretler) ---- */
+const calViewReset = () => {
+  state = null;
+  tab = "today";
+  calSel = null;
+  calMonth = today().slice(0, 7);
+  shopTab = "mine";
+  mealTab = "log";
+};
+const calTrainHref = (k, program) => {
+  const type = trainType(k, program);
+  return type ? `#i-${type}` : null;
+};
+const calPplMonth = async () => {
+  state = await loadFixture();
+  migrateMeals();
+  notice = null;
+  viewDate = null;
+  state.profile.programId = "gym_ppl5";
+  state.profile.venue = "gym";
+  state.profile.days = [1, 2, 3, 5, 6];
+  delete state.profile.noPlan;
+  calcReset();
+  calMonth = today().slice(0, 7);
+  calSel = null;
+  tab = "calendar";
+  render();
+  return currentProgram();
+};
+
+test("takvim: PPL5 ay görünümünde her günde doğru antrenman simgesi (gelecek günler dahil)", async () => {
+  try {
+    const program = await calPplMonth();
+    for (const btn of app.querySelectorAll(".cal-day[data-day]")) {
+      const k = btn.dataset.day;
+      const want = calTrainHref(k, program);
+      const train = btn.querySelector(".cal-train use");
+      ok(want, `${k} için beklenen tür yok`);
+      ok(train, `${k} antrenman simgesi yok (gelecek gün dahil)`);
+      eq(train.getAttribute("href"), want, k);
+    }
+  } finally { calViewReset(); }
+});
+
+test("takvim: dinlenme gününde simge #i-rest", async () => {
+  try {
+    const program = await calPplMonth();
+    const restWd = program.training.days.find(d => !d.b).wd;
+    const btn = [...app.querySelectorAll(".cal-day[data-day]")].find(b => isoWeekday(b.dataset.day) === restWd);
+    ok(btn, "dinlenme günü hücresi");
+    eq(btn.querySelector(".cal-train use").getAttribute("href"), "#i-rest");
+  } finally { calViewReset(); }
+});
+
+test("takvim: programsız profilde tür simgesi ve açıklama yok; gün numarası ve aria korunur", async () => {
+  try {
+    state = await loadFixture();
+    migrateMeals();
+    state.profile.noPlan = true;
+    calcReset();
+    calMonth = today().slice(0, 7);
+    calSel = null;
+    tab = "calendar";
+    render();
+    ok(!app.querySelector(".cal-legend"), "açıklama bloğu");
+    ok(!app.querySelector(".cal-train"), "tür simgesi");
+    for (const btn of app.querySelectorAll(".cal-day[data-day]")) {
+      ok(btn.querySelector(".cal-n"), btn.dataset.day + " gün numarası");
+      ok(btn.getAttribute("aria-label"), btn.dataset.day + " aria-label");
+    }
+  } finally { calViewReset(); }
+});
+
+test("takvim: tür açıklaması programdaki adlarla; İngilizcede Push/Rest ve aria tür adı", async () => {
+  try {
+    const program = await calPplMonth();
+    const leg = app.querySelector(".cal-legend");
+    ok(leg, "açıklama yok");
+    const trText = leg.textContent;
+    for (const name of ["İtiş", "Çekiş", "Bacak", "Dinlenme"]) ok(trText.includes(name), "TR: " + name);
+    const restWd = program.training.days.find(d => !d.b).wd;
+    const pushWd = program.training.days.find(d => d.b && d.icon === "push").wd;
+    const restKey = [...app.querySelectorAll(".cal-day[data-day]")].find(b => isoWeekday(b.dataset.day) === restWd).dataset.day;
+    const pushKey = [...app.querySelectorAll(".cal-day[data-day]")].find(b => isoWeekday(b.dataset.day) === pushWd).dataset.day;
+    await withLang("en", () => {
+      render();
+      const enLeg = app.querySelector(".cal-legend");
+      ok(enLeg.textContent.includes("Push") && enLeg.textContent.includes("Rest"), enLeg.textContent);
+      ok(app.querySelector(`.cal-day[data-day="${pushKey}"]`).getAttribute("aria-label").includes("Push"));
+      ok(app.querySelector(`.cal-day[data-day="${restKey}"]`).getAttribute("aria-label").includes("Rest"));
+    });
+  } finally { calViewReset(); }
+});
+
+test("takvim: kilo/kalori işaretleri tür simgesiyle; öneride yulaf simgeli, elle ürün simgesiz", async () => {
+  try {
+    const program = await calPplMonth();
+    const k = [...app.querySelectorAll(".cal-day[data-day]")]
+      .map(b => b.dataset.day).find(d => trainType(d, program) === "push");
+    ensureDay(k);
+    state.days[k].weight = 80;
+    state.days[k].kcal = program.kcal;
+    calcReset();
+    render();
+    const marks = app.querySelector(`.cal-day[data-day="${k}"] .cal-marks`);
+    ok(marks.querySelector(".m-w") && marks.querySelector(".m-k"), "kilo ve kalori işareti");
+    ok(marks.querySelector(".cal-train use[href='#i-push']"), "tür simgesi korunur");
+
+    const slot = slotList()[0][0];
+    state.days[today()].log = [logItem("yulaf", 40, slot, 1), logItem("yulaf", 40, slot, 2)];
+    tab = "meals";
+    mealTab = "list";
+    shopTab = "suggest";
+    render();
+    const oatRow = app.querySelector('[data-shop-suggest="yulaf"]')?.closest(".rt");
+    ok(oatRow, "yulaf öneri satırı");
+    ok(oatRow.querySelector('use[href="#i-grain"]'), "yulaf satırında tahıl simgesi");
+
+    shopTab = "mine";
+    render();
+    app.querySelector("#shop-item-input").value = "Zeytinyağı";
+    await app.querySelector("#shop-item-add").onclick();
+    const manual = app.querySelector("[data-shop-item-check]");
+    ok(manual && !manual.querySelector(".shop-ic"), "elle üründe besin simgesi yok");
+  } finally { calViewReset(); }
+});
