@@ -702,7 +702,7 @@ test("yenilikler: görülmeyen sürümler gösterilir, bir kez görülünce bir 
   const after180 = unseenNews("1.8.0");
   eq(after180.map(n => n.v), [...new Set(WHATS_NEW.filter(n => !n.native && verCmp(n.v, "1.8.0") > 0).map(n => n.v))], "aynı sürümün kayıtları tek başlıkta birleşir");
   eq(after180.find(n => n.v === "1.9.0").items, v190.filter(n => !n.native).flatMap(n => n.items), "web'de yalnızca web maddeleri");
-  eq(APP_VERSION, "1.27.3");
+  eq(APP_VERSION, "1.27.4");
   eq(unseenNews("1.9.1").map(n => n.v), ["1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0"], "1.10.0 - 1.24.0 web maddeleri görünür");
   eq(unseenNews("1.12.0").map(n => n.v), ["1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0"], "1.13.0 maddeleri tek başlıkta birleşir");
   eq(unseenNews("1.12.0")[16].items.length, 2, "1.13.0: halkalar ve şerit");
@@ -3027,7 +3027,7 @@ test("kolay ekleme: erişilebilirlik (etiketler, adlı düğmeler, toast'ta dü�
 });
 
 test("kolay ekleme: yenilik maddesi, sürüm ve İngilizcesi", () => {
-  eq(APP_VERSION, "1.27.3");
+  eq(APP_VERSION, "1.27.4");
   for (const v of ["1.9.1", "1.10.0", "1.11.0", "1.12.0", "1.14.0"]) {
     const n = WHATS_NEW.find(x => x.v === v);
     ok(n && !n.native && n.items.length === 1, v + " için web'de görünen kısa madde");
@@ -5302,6 +5302,58 @@ test("karşılama: logo + tek slogan, dikdörtgen bayraklar, birim menüsü ve h
     window.setLang = keep.set; state = keep.st; ob = keep.ob; app.innerHTML = "";
     if (keep.sess === null) sessionStorage.removeItem("starboard-onb-units"); else sessionStorage.setItem("starboard-onb-units", keep.sess);
   }
+});
+
+test("karşılama: yeni logo gövde resmi + üç küçük yıldız katmanı; diğer adımlar SVG işarette kalır", async () => {
+  const keep = { st:state, ob, step:obStep };
+  try {
+    state = null; ob = null; obStep = 0; app.innerHTML = "";
+    renderOnboarding();
+    const logo = app.querySelector('.on-w .on-logo-hit[data-logo="welcome"] .on-logo');
+    ok(logo, "karşılama logosu yok");
+    ok(logo.classList.contains("wl"), "karşılama logosu yeni katmanlı sürümü kullanmalı");
+    eq(logo.getAttribute("role"), "img");
+    eq(logo.getAttribute("aria-label"), "Starboard");
+    ok(!logo.querySelector("svg"), "karşılamada eski SVG işaret kalmamalı");
+    const body = logo.querySelector("img.wl-body");
+    ok(body && /img\/logo\/govde\.png$/.test(body.getAttribute("src")), "gövde resmi yok");
+    eq(body.getAttribute("alt"), "");
+    const stars = [...logo.querySelectorAll("img.wl-s")];
+    eq(stars.length, 3, "üç küçük yıldız katmanı beklenir");
+    eq(stars.filter(s => /yildiz-kucuk\.png$/.test(s.getAttribute("src"))).length, 1, "tek yıldız bir kez");
+    eq(stars.filter(s => /yildiz-iki\.png$/.test(s.getAttribute("src"))).length, 2, "iki yıldızlı resim iki kez kullanılmalı");
+    ok(stars.every(s => s.getAttribute("alt") === "" && s.getAttribute("width") && s.getAttribute("height")), "yıldız katmanları dekoratif ve boyutlu olmalı");
+    ok(logo.querySelector(".wl-glow"), "büyük yıldızın parıltı katmanı yok");
+    /* 'build' ve 'summary' aynı kalır: SVG marka işareti. */
+    const build = document.createElement("div"); build.innerHTML = obLogo("build");
+    ok(build.querySelector(".on-logo:not(.wl) svg"), "build logosu SVG kalmalı");
+    const summary = document.createElement("div"); summary.innerHTML = obLogo("summary");
+    ok(summary.querySelector(".on-logo.sm:not(.wl) svg"), "summary logosu SVG kalmalı");
+  } finally {
+    sceneActive(false); sceneState = null;
+    state = keep.st; ob = keep.ob; obStep = keep.step; app.innerHTML = "";
+  }
+});
+
+test("karşılama logosu: yüzde konumlar, yavaş animasyonlar, azaltılmış harekette durur; resimler önbellekte", async () => {
+  const css = await fetch("../starboard-site/css/app.css").then(r => r.text());
+  const rule = re => (css.match(re) || [""])[0];
+  const s1 = rule(/\.on-logo\.wl \.wl-s1\{[^}]*\}/);
+  ok(/left:69\.45%;top:47\.71%;width:8\.56%/.test(s1), "tek yıldız yüzde konumda değil");
+  const s2 = rule(/\.on-logo\.wl \.wl-s2\{[^}]*\}/);
+  ok(/left:23\.29%;top:24\.12%;width:21\.34%/.test(s2), "iki yıldızlı katman yüzde konumda değil");
+  const s2a = rule(/\.on-logo\.wl \.wl-s2a\{[^}]*\}/), s2b = rule(/\.on-logo\.wl \.wl-s2b\{[^}]*\}/);
+  ok(/clip-path:inset\(0 0 56% 56%\)/.test(s2a), "üstteki yıldız kırpılmalı");
+  ok(/clip-path:inset\(56% 56% 0 0\)/.test(s2b), "alttaki yıldız kırpılmalı");
+  const dur = s => +((/animation-duration:([\d.]+)s/.exec(s) || [])[1] || 0);
+  ok([s1, s2a, s2b].every(s => dur(s) >= 6 && dur(s) <= 9), "küçük yıldız döngüsü 6-9 sn olmalı");
+  const delay = s => (/animation-delay:([-\d.]+)s/.exec(s) || [])[1];
+  eq(new Set([delay(s1), delay(s2a), delay(s2b)]).size, 3, "gecikmeler farklı olmalı");
+  ok(/@keyframes wlTwinkle\{[\s\S]*?opacity:\.55;transform:translateY\(0\) scale\(\.92\)[\s\S]*?opacity:1;transform:translateY\(-3px\) scale\(1\.06\)/.test(css), "parlama .55↔1 ve .92↔1.06 olmalı");
+  ok(/@keyframes wlGlow\{/.test(css), "büyük yıldızın nefesi yok");
+  ok(/prefers-reduced-motion: reduce\)\{\s*\*\{transition:none !important;animation:none !important\}/.test(css), "azaltılmış harekette animasyon kapanmalı");
+  const sw = await fetch("../starboard-site/sw.js").then(r => r.text());
+  for (const f of ["img/logo/govde.png", "img/logo/yildiz-kucuk.png", "img/logo/yildiz-iki.png"]) ok(sw.includes(`"${f}"`), f + " sw.js listesinde değil");
 });
 
 test("karşılama: Başlayalım ışık hızı geçişiyle ilk soruya geçer, çizgiler sonra temizlenir", async () => {
