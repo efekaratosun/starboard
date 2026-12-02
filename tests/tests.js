@@ -702,7 +702,7 @@ test("yenilikler: görülmeyen sürümler gösterilir, bir kez görülünce bir 
   const after180 = unseenNews("1.8.0");
   eq(after180.map(n => n.v), [...new Set(WHATS_NEW.filter(n => !n.native && verCmp(n.v, "1.8.0") > 0).map(n => n.v))], "aynı sürümün kayıtları tek başlıkta birleşir");
   eq(after180.find(n => n.v === "1.9.0").items, v190.filter(n => !n.native).flatMap(n => n.items), "web'de yalnızca web maddeleri");
-  eq(APP_VERSION, "1.27.5");
+  eq(APP_VERSION, "1.27.6");
   eq(unseenNews("1.9.1").map(n => n.v), ["1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0"], "1.10.0 - 1.24.0 web maddeleri görünür");
   eq(unseenNews("1.12.0").map(n => n.v), ["1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0"], "1.13.0 maddeleri tek başlıkta birleşir");
   eq(unseenNews("1.12.0")[16].items.length, 2, "1.13.0: halkalar ve şerit");
@@ -3027,7 +3027,7 @@ test("kolay ekleme: erişilebilirlik (etiketler, adlı düğmeler, toast'ta dü�
 });
 
 test("kolay ekleme: yenilik maddesi, sürüm ve İngilizcesi", () => {
-  eq(APP_VERSION, "1.27.5");
+  eq(APP_VERSION, "1.27.6");
   for (const v of ["1.9.1", "1.10.0", "1.11.0", "1.12.0", "1.14.0"]) {
     const n = WHATS_NEW.find(x => x.v === v);
     ok(n && !n.native && n.items.length === 1, v + " için web'de görünen kısa madde");
@@ -5836,4 +5836,179 @@ test("doğrudan dinleme: anlaşılmayan söz yazı ekranına metinle döner; ipu
     ok(h.length <= 100 && h.includes("dilim") && h.includes("yarım"), "ipuçları: " + h.length);
     ok(new Set(h).size === h.length, "ipuçlarında tekrar var");
   } finally { speechCleanup(); }
+});
+
+/* ---- iki tonlu antrenman ve besin simgeleri (sprite / tokens / components) ---- */
+const symBlock = (html, id) => {
+  const re = new RegExp(`<symbol id="${id}"[\\s\\S]*?</symbol>`);
+  return (html.match(re) || [null])[0];
+};
+
+test("simgeler: antrenman sprite kimlikleri iki tonlu dolgu kullanır; eski bacak parçaları yok", async () => {
+  const html = await fetch("../starboard-site/index.html").then(r => r.text());
+  for (const id of ["push", "pull", "legs", "run", "yoga", "rest", "fullbody", "core"]) {
+    const block = symBlock(html, `i-${id}`);
+    ok(block, `i-${id} yok`);
+    ok(block.includes("var(--ic-m)") && block.includes('stroke="none"'), `i-${id}: --ic-m ve stroke=none`);
+  }
+  for (const bad of ["s-legA", "s-legB", "s-legC"]) ok(!html.includes(`id="${bad}"`), bad + " kalmamalı");
+});
+
+test("simgeler: on dört besin sembolü var; soluk tonlar --f-* ile, ham soluk hex yok", async () => {
+  const html = await fetch("../starboard-site/index.html").then(r => r.text());
+  const foods = ["egg", "poultry", "fish", "meat", "dairy", "legume", "grain", "bread", "potato", "fruit", "oil", "nuts", "avocado", "veg"];
+  eq(foods.filter(id => html.includes(`id="i-${id}"`)).length, foods.length, "14 besin sembolü");
+  for (const h of ["#f4ecd8", "#f7dccb", "#fbe6b8", "#f7efd0", "#bfe3f5", "#f3d7a3"])
+    ok(!html.toLowerCase().includes(h), h + " index.html'de kalmamalı");
+  ok(/var\(--f-[^)]+\)/.test(html), "soluk tonlar --f-* ile");
+  for (const sat of ["#d98a4a", "#c9473d", "#e5483f", "#3f8f2e"]) ok(html.includes(sat), "doymuş renk " + sat);
+});
+
+test("simgeler: arayüz ve eski hareket sembolleri sprite'ta duruyor", async () => {
+  const html = await fetch("../starboard-site/index.html").then(r => r.text());
+  for (const id of ["skill", "walk", "swim", "gear", "check", "close", "plan", "day", "today"])
+    ok(html.includes(`id="i-${id}"`), `i-${id} yok`);
+});
+
+test("tokens: besin soluk tonları color-mix ile mürekkebe bağlı", async () => {
+  const css = await fetch("../starboard-site/css/tokens.css").then(r => r.text());
+  for (const v of ["--f-bone", "--f-bone-shade", "--f-fat-trim", "--f-bread-line", "--f-oil-label", "--f-fish-belly", "--f-egg-shell"]) {
+    ok(new RegExp(v + ":color-mix\\([^)]*var\\(--ink\\)").test(css), v + " color-mix(--ink) ile tanımlı değil");
+  }
+});
+
+test("components: antrenman simge tonları ve takvim .cal-train", async () => {
+  const css = await fetch("../starboard-site/css/components.css").then(r => r.text());
+  const ico = (css.match(/\.ico\{[^}]*\}/) || [""])[0];
+  for (const v of ["--ic-m:", "--ic-d:", "--ic-l:", "--ic-w:"]) ok(ico.includes(v), ".ico içinde " + v);
+  for (const t of ["push", "pull", "legs", "run", "yoga", "rest", "fullbody", "core"])
+    ok(css.includes(`.ico-wrap[data-i="${t}"] .ico{--ic-m:`), t + " --ic-m eşlemesi yok");
+  ok(/\.cal-train\{[^}]*--ic-m:/.test(css), ".cal-train --ic-m yok");
+});
+
+/* ---- takvim antrenman türü simgeleri (PPL5, açıklama, işaretler) ---- */
+const calViewReset = () => {
+  state = null;
+  tab = "today";
+  calSel = null;
+  calMonth = today().slice(0, 7);
+  shopTab = "mine";
+  mealTab = "log";
+};
+const calTrainHref = (k, program) => {
+  const type = trainType(k, program);
+  return type ? `#i-${type}` : null;
+};
+const calPplMonth = async () => {
+  state = await loadFixture();
+  migrateMeals();
+  notice = null;
+  viewDate = null;
+  state.profile.programId = "gym_ppl5";
+  state.profile.venue = "gym";
+  state.profile.days = [1, 2, 3, 5, 6];
+  delete state.profile.noPlan;
+  calcReset();
+  calMonth = today().slice(0, 7);
+  calSel = null;
+  tab = "calendar";
+  render();
+  return currentProgram();
+};
+
+test("takvim: PPL5 ay görünümünde her günde doğru antrenman simgesi (gelecek günler dahil)", async () => {
+  try {
+    const program = await calPplMonth();
+    for (const btn of app.querySelectorAll(".cal-day[data-day]")) {
+      const k = btn.dataset.day;
+      const want = calTrainHref(k, program);
+      const train = btn.querySelector(".cal-train use");
+      ok(want, `${k} için beklenen tür yok`);
+      ok(train, `${k} antrenman simgesi yok (gelecek gün dahil)`);
+      eq(train.getAttribute("href"), want, k);
+    }
+  } finally { calViewReset(); }
+});
+
+test("takvim: dinlenme gününde simge #i-rest", async () => {
+  try {
+    const program = await calPplMonth();
+    const restWd = program.training.days.find(d => !d.b).wd;
+    const btn = [...app.querySelectorAll(".cal-day[data-day]")].find(b => isoWeekday(b.dataset.day) === restWd);
+    ok(btn, "dinlenme günü hücresi");
+    eq(btn.querySelector(".cal-train use").getAttribute("href"), "#i-rest");
+  } finally { calViewReset(); }
+});
+
+test("takvim: programsız profilde tür simgesi ve açıklama yok; gün numarası ve aria korunur", async () => {
+  try {
+    state = await loadFixture();
+    migrateMeals();
+    state.profile.noPlan = true;
+    calcReset();
+    calMonth = today().slice(0, 7);
+    calSel = null;
+    tab = "calendar";
+    render();
+    ok(!app.querySelector(".cal-legend"), "açıklama bloğu");
+    ok(!app.querySelector(".cal-train"), "tür simgesi");
+    for (const btn of app.querySelectorAll(".cal-day[data-day]")) {
+      ok(btn.querySelector(".cal-n"), btn.dataset.day + " gün numarası");
+      ok(btn.getAttribute("aria-label"), btn.dataset.day + " aria-label");
+    }
+  } finally { calViewReset(); }
+});
+
+test("takvim: tür açıklaması programdaki adlarla; İngilizcede Pull/Rest ve aria tür adı", async () => {
+  try {
+    const program = await calPplMonth();
+    const leg = app.querySelector(".cal-legend");
+    ok(leg, "açıklama yok");
+    const trText = leg.textContent;
+    for (const name of ["Tüm vücut", "Çekiş", "Bacak", "Dinlenme"]) ok(trText.includes(name), "TR: " + name);
+    const restWd = program.training.days.find(d => !d.b).wd;
+    const pushWd = program.training.days.find(d => d.b && d.icon === "pull").wd;
+    const restKey = [...app.querySelectorAll(".cal-day[data-day]")].find(b => isoWeekday(b.dataset.day) === restWd).dataset.day;
+    const pushKey = [...app.querySelectorAll(".cal-day[data-day]")].find(b => isoWeekday(b.dataset.day) === pushWd).dataset.day;
+    await withLang("en", () => {
+      render();
+      const enLeg = app.querySelector(".cal-legend");
+      ok(enLeg.textContent.includes("Pull") && enLeg.textContent.includes("Rest"), enLeg.textContent);
+      ok(app.querySelector(`.cal-day[data-day="${pushKey}"]`).getAttribute("aria-label").includes("Pull"));
+      ok(app.querySelector(`.cal-day[data-day="${restKey}"]`).getAttribute("aria-label").includes("Rest"));
+    });
+  } finally { calViewReset(); }
+});
+
+test("takvim: kilo/kalori işaretleri tür simgesiyle; öneride yulaf simgeli, elle ürün simgesiz", async () => {
+  try {
+    const program = await calPplMonth();
+    const k = [...app.querySelectorAll(".cal-day[data-day]")]
+      .map(b => b.dataset.day).find(d => trainType(d, program) === "pull");
+    ensureDay(k);
+    state.days[k].weight = 80;
+    state.days[k].kcal = program.kcal;
+    calcReset();
+    render();
+    const marks = app.querySelector(`.cal-day[data-day="${k}"] .cal-marks`);
+    ok(marks.querySelector(".m-w") && marks.querySelector(".m-k"), "kilo ve kalori işareti");
+    ok(marks.querySelector(".cal-train use[href='#i-pull']"), "tür simgesi korunur");
+
+    const slot = slotList()[0][0];
+    state.days[today()].log = [logItem("yulaf", 40, slot, 1), logItem("yulaf", 40, slot, 2)];
+    tab = "meals";
+    mealTab = "list";
+    shopTab = "suggest";
+    render();
+    const oatRow = app.querySelector('[data-shop-suggest="yulaf"]')?.closest(".rt");
+    ok(oatRow, "yulaf öneri satırı");
+    ok(oatRow.querySelector('use[href="#i-grain"]'), "yulaf satırında tahıl simgesi");
+
+    shopTab = "mine";
+    render();
+    app.querySelector("#shop-item-input").value = "Zeytinyağı";
+    await app.querySelector("#shop-item-add").onclick();
+    const manual = app.querySelector("[data-shop-item-check]");
+    ok(manual && !manual.querySelector(".shop-ic"), "elle üründe besin simgesi yok");
+  } finally { calViewReset(); }
 });

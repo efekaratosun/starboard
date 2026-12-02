@@ -162,10 +162,22 @@ ve sağ üstte dört uçlu yıldız. Aynı SVG onboarding açılışında `BRAND
 içinde `#F3F4F9`, splash PNG'leri beyaz şablon zeminindedir.
 
 **Arayüz ikonları.** `index.html` içindeki satır içi SVG sprite (`<symbol>`), `24×24` görünüm kutusu.
-Stil: **çizgi** — `fill:none`, `stroke:currentColor`, `stroke-width:1.8`, yuvarlak uç/birleşim.
-Besin ikonlarında okunabilirlik için aynı yol `%22` dolguyla da çizilir. Ekranda `22px`, sekmede `23px`.
+İki dil birlikte kullanılır:
+
+- **Çizgi:** navigasyon ve yardımcı simgeler — `fill:none`, `stroke:currentColor`, `stroke-width:1.8`,
+  yuvarlak uç/birleşim. Ekranda `22px`, sekmede `23px`.
+- **Dolgulu, iki tonlu:** antrenman ve besin simgeleri — ana gövde `--ic-m`, koyu detay `--ic-d`,
+  açık ton `--ic-l`, vurgu tonu `--ic-w`; yuvarlak uç dili korunur.
+
+İkon jetonları sabit renk taşımaz; tema jetonlarından `color-mix()` ile türetilir:
+
+- `--ic-m` / `--ic-d` / `--ic-l` / `--ic-w`: ikonun ana gövdesi, koyu detayı, açık tonu ve vurgu tonu.
+- `--f-bone` / `--f-bone-shade`: kemik ve gölgesi; `--f-fat-trim`: yağ kesimi;
+  `--f-bread-line`: ekmek çizgisi; `--f-oil-label`: yağ etiketi; `--f-fish-belly`: balık karnı;
+  `--f-egg-shell`: yumurta kabuğu — besin simgelerinin nötr detayları.
+
 Tamamlanma işareti tik değil dört uçlu yıldızdır (`--star-mask`); navigasyon ikonları (Bugün, Program,
-Beslenme, Takvim, FAB `+`) aynı çizgi dilini izler.
+Beslenme, Takvim, FAB `+`) çizgi dilini izler.
 
 **İkon kuralları.** İkonlar **yazı içermez**. Yeni uygulama ikonu taslağı: **koyu lacivert zemin**,
 vurgu **turuncu→pembe geçiş**; çubuk + yıldız motifi korunur, küçük boyutta okunur, köşeler yumuşak.
@@ -197,8 +209,9 @@ Kaçınılır: “siz”, resmî/teknik üslup, korkutucu sağlık iddiaları, u
    butonda `--grad-btn`. Açık temada yazı renkleri en az 4,5:1 (WCAG AA) kontrastı korur.
 3. **Yazı tipi:** yalnız **ücretsiz ve ticari kullanıma açık** aileler (bugün: Saira, SIL OFL); lisans
    dosyası `fonts/` altında tutulur, CDN bağımlılığı kurulmaz.
-4. **İkon:** yazı içermez; çizgi kalınlığı `1.8`, yuvarlak uç; tek görsel dil. Uygulama ikonunda koyu
-   lacivert zemin + turuncu→pembe vurgu esastır.
+4. **İkon:** yazı içermez; tek görsel dil. Navigasyon/yardımcı simgeler **çizgi** (`1.8`, yuvarlak uç);
+   antrenman ve besin simgeleri **dolgulu, iki tonlu** (`--ic-m`/`--ic-d`/`--ic-l`/`--ic-w`, besin
+   detayları `--f-*` jetonları). Uygulama ikonunda koyu lacivert zemin + turuncu→pembe vurgu esastır.
 5. **Sosyal medya:** varsayılan **dikey 9:16, 1080×1920**; güvenli alan üst/alt ~250px, logo ve metin
    bu alanda kalır. Yatay (16:9) ya da kare (1:1) yalnız açıkça istendiğinde.
 6. **Ton ve erişilebilirlik:** sen dili, kısa cümle, yıldız metaforu; sağlık tavsiyesi hekim

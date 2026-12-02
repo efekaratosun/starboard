@@ -74,6 +74,14 @@
   /* besin grupları */
   --g-veg:#2FAE35; --g-fruit:#F0368A; --g-meat:#E8323C; --g-fish:#0A8FEA;
   --g-dairy:#4A6BFF; --g-grain:#E88A00; --g-nuts:#A0612A; --g-egg:#D9A300;
+  /* besin çizimlerinin açık tonları; koyu temada --ink ile karışıp koyulaşır */
+  --f-bone:color-mix(in srgb,#f4ecd8 72%,var(--ink));
+  --f-bone-shade:color-mix(in srgb,#d9c9a8 72%,var(--ink));
+  --f-fat-trim:color-mix(in srgb,#f7dccb 72%,var(--ink));
+  --f-bread-line:color-mix(in srgb,#fbe6b8 62%,var(--ink));
+  --f-oil-label:color-mix(in srgb,#f7efd0 72%,var(--ink));
+  --f-fish-belly:color-mix(in srgb,#bfe3f5 68%,var(--ink));
+  --f-egg-shell:color-mix(in srgb,#f3d7a3 78%,var(--ink));
 
   --male:#2F7BEA; --male-t:#E6F0FF; --female:#E84A93; --female-t:#FFE6F2;
   --neutral:#7C4DFF; --neutral-t:#EFE8FF;
@@ -149,6 +157,14 @@
 
   --g-veg:#5EDB5A; --g-fruit:#FF5CA8; --g-meat:#FF5A5A; --g-fish:#3DB2FF;
   --g-dairy:#6F93FF; --g-grain:#FFB23F; --g-nuts:#D9A06B; --g-egg:#FFD23F;
+  /* besin çizimlerinin açık tonları; koyu temada --ink ile karışıp koyulaşır */
+  --f-bone:color-mix(in srgb,#f4ecd8 72%,var(--ink));
+  --f-bone-shade:color-mix(in srgb,#d9c9a8 72%,var(--ink));
+  --f-fat-trim:color-mix(in srgb,#f7dccb 72%,var(--ink));
+  --f-bread-line:color-mix(in srgb,#fbe6b8 62%,var(--ink));
+  --f-oil-label:color-mix(in srgb,#f7efd0 72%,var(--ink));
+  --f-fish-belly:color-mix(in srgb,#bfe3f5 68%,var(--ink));
+  --f-egg-shell:color-mix(in srgb,#f3d7a3 78%,var(--ink));
 
   --male:#5AA7FF; --male-t:#16264A; --female:#FF7EB9; --female-t:#3A1A3A;
   --neutral:#A98BFF; --neutral-t:#251F4A;
@@ -215,6 +231,14 @@
 
   --g-veg:#5EDB5A; --g-fruit:#FF5CA8; --g-meat:#FF5A5A; --g-fish:#3DB2FF;
   --g-dairy:#6F93FF; --g-grain:#FFB23F; --g-nuts:#D9A06B; --g-egg:#FFD23F;
+  /* besin çizimlerinin açık tonları; koyu temada --ink ile karışıp koyulaşır */
+  --f-bone:color-mix(in srgb,#f4ecd8 72%,var(--ink));
+  --f-bone-shade:color-mix(in srgb,#d9c9a8 72%,var(--ink));
+  --f-fat-trim:color-mix(in srgb,#f7dccb 72%,var(--ink));
+  --f-bread-line:color-mix(in srgb,#fbe6b8 62%,var(--ink));
+  --f-oil-label:color-mix(in srgb,#f7efd0 72%,var(--ink));
+  --f-fish-belly:color-mix(in srgb,#bfe3f5 68%,var(--ink));
+  --f-egg-shell:color-mix(in srgb,#f3d7a3 78%,var(--ink));
 
   --male:#5AA7FF; --male-t:#16264A; --female:#FF7EB9; --female-t:#3A1A3A;
   --neutral:#A98BFF; --neutral-t:#251F4A;

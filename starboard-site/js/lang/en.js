@@ -133,6 +133,13 @@ window.STARBOARD_EN = {
   "Kalça": "Hips",
   "Kol": "Arm",
   "Bacak": "Leg",
+  "İtiş": "Push",
+  "Çekiş": "Pull",
+  "Dinlenme": "Rest",
+  "Tüm vücut": "Full body",
+  "Core": "Core",
+  "Yoga": "Yoga",
+  "Beceri": "Skill",
 
   /* ---- öğünler ---- */
   "3 öğün": "3 meals",

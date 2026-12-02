@@ -217,11 +217,12 @@ function calendarView(){
     const label = empty ? tx("hiç veri girilmemiş")
       : r === null ? tx("kayıt yok")
       : r >= 1 ? tx("tüm görevler tamam") : tx("görevlerin %{0}'i", [(Math.round(r*100))]);
+    const type = trainType(k, program);
 
     cells.push(`<button class="${cls}" data-day="${k}" data-lv="${lv}"
-        aria-label="${d} ${WD_NAMES[isoWeekday(k)]}, ${label}${isFuture ? "" : marksLabel(k, program) + tx(" — özetini aç")}">
+        aria-label="${d} ${WD_NAMES[isoWeekday(k)]}, ${label}${type ? ", " + trainName(type) : ""}${isFuture ? "" : marksLabel(k, program) + tx(" — özetini aç")}">
       <span class="cal-n">${d}</span>
-      ${isFuture ? "" : dayMarks(k, program)}
+      ${dayMarks(k, program)}
     </button>`);
   }
 
@@ -239,6 +240,7 @@ function calendarView(){
       ${[tx("Pt"),tx("Sa"),tx("Ça"),tx("Pe"),tx("Cu"),tx("Ct"),tx("Pz")].map(w => `<div class="cal-wd">${w}</div>`).join("")}
       ${cells.join("")}
     </div>
+    ${trainLegend(program)}
     <div class="cal-scale">
       <i data-lv="e"></i><span>${tx("veri yok")}</span>
       ${[1,2,3,4,5].map(n => `<i data-lv="${n}"></i>`).join("")}
@@ -250,7 +252,6 @@ function calendarView(){
       <span><i class="m-w"></i>${tx("kilo")}</span>
       <span><i class="m-k"></i>${tx("kalori hedefte")}</span>
       <span><i class="m-k out"></i>${tx("hedef dışında")}</span>
-      <span><svg class="ico cal-lift" aria-hidden="true"><use href="#i-plan"/></svg>${tx("antrenman")}</span>
     </div>
   </section>
 
@@ -270,9 +271,33 @@ function calendarView(){
 
 /* ---- takvim işaretleri ----
    Hücrede üç sessiz işaret: kare = kilo ölçülmüş, daire = kalori girilmiş
-   (içi dolu ise hedef bandında, halka ise dışında), dambıl = antrenman
-   kaydedilmiş. Hepsi currentColor ile çizilir ki koyu ve açık hücrelerde
-   aynı okunurlukta kalsın; renk yerine biçim ayırt eder. */
+   (içi dolu ise hedef bandında, halka ise dışında), antrenman türü simgesi.
+   Hepsi currentColor ile çizilir ki koyu ve açık hücrelerde aynı
+   okunurlukta kalsın; renk yerine biçim ayırt eder. */
+const TRAIN_NAME = {
+  push: "İtiş", pull: "Çekiş", legs: "Bacak", run: "Koşu", yoga: "Yoga",
+  rest: "Dinlenme", fullbody: "Tüm vücut", core: "Core", walk: "Yürüyüş",
+  swim: "Yüzme", skill: "Beceri"
+};
+/* Programın o güne düşen antrenman türü; program yoksa null. */
+function trainType(k, program){
+  if (!program || program.training.none) return null;
+  const session = program.training.days.find(x => x.wd === isoWeekday(k));
+  if (!session) return null;
+  return session.b ? (session.icon || "fullbody") : "rest";
+}
+const trainName = type => tx(TRAIN_NAME[type] || type);
+function trainLegend(program){
+  if (!program || program.training.none) return "";
+  const seen = new Set(), items = [];
+  for (const session of program.training.days){
+    const type = session.b ? (session.icon || "fullbody") : "rest";
+    if (seen.has(type)) continue;
+    seen.add(type);
+    items.push(`<span><svg class="ico cal-train" aria-hidden="true"><use href="#i-${type}"/></svg>${trainName(type)}</span>`);
+  }
+  return items.length ? `<div class="cal-legend">${items.join("")}</div>` : "";
+}
 function kcalMark(k, program){
   const d = state.days[k];
   if (!d || typeof d.kcal !== "number" || !program) return null;
@@ -285,17 +310,22 @@ function liftMark(k){
 }
 function dayMarks(k, program){
   const d = state.days[k];
-  if (!d) return "";
-  const w = typeof d.weight === "number";
+  const type = trainType(k, program);
+  const w = !!(d && typeof d.weight === "number");
   const kc = kcalMark(k, program);
   const lf = liftMark(k);
-  if (!w && !kc && !lf) return "";
+  if (!type && !w && !kc && !lf) return "";
   /* Hücrede en çok iki işaret sığar (12 pt); üçü de varsa kilo hücreden çıkar, gün özetinde yine görünür. */
   const showW = w && !(kc && lf);
+  /* Program varsa tür simgesi; kayıtlı antrenman .done ile belirginleşir.
+     Program yoksa eski genel antrenman işareti korunur. */
+  const train = type
+    ? `<svg class="ico cal-train${lf ? " done" : ""}" aria-hidden="true"><use href="#i-${type}"/></svg>`
+    : lf ? `<svg class="ico cal-lift" aria-hidden="true"><use href="#i-plan"/></svg>` : "";
   return `<span class="cal-marks" aria-hidden="true">
     ${showW ? `<i class="m-w"></i>` : ""}
     ${kc ? `<i class="m-k${kc === "out" ? " out" : ""}"></i>` : ""}
-    ${lf ? `<svg class="ico cal-lift" aria-hidden="true"><use href="#i-plan"/></svg>` : ""}
+    ${train}
   </span>`;
 }
 function marksLabel(k, program){
