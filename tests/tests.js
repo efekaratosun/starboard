@@ -2270,9 +2270,9 @@ test("sağlık: okuma çağrıları (yalnızca okuma, günlük kova, uyku sını
     readSamples: async o => { calls.push(["read", o]); if (o.dataType === "sleep") throw new Error("izin yok"); return { samples: [{ startDate: hkT(10, 8), value: 80, sourceId: "x" }] }; }
   };
   const start = new Date(2026, 10, 10), end = new Date(2026, 10, 11, 9);
-  const { data, ok } = await hkRead(P, { on: true }, start, end);
+  const { data, ok: readOk } = await hkRead(P, { on: true }, start, end);
   eq(data, { steps: { "2026-11-10": 5000 }, sleep: {}, weight: { "2026-11-10": 80 } });
-  eq(ok, true, "en az bir tür okundu");
+  eq(readOk, true, "en az bir tür okundu");
   const agg = calls.find(c => c[0] === "agg")[1], sl = calls.find(c => c[1].dataType === "sleep")[1];
   eq([agg.dataType, agg.bucket, agg.aggregation, agg.startDate], ["steps", "day", "sum", start.toISOString()]);
   ok(sl.limit >= 1000, "uyku için örnek sınırı yükseltilmeli");
@@ -2302,22 +2302,22 @@ test("sağlık: eşitlemede okuma tamamen başarısızsa lastSync ilerlemez", as
     queryAggregated: async () => ({ samples: [{ startDate: hkT(10, 0), endDate: hkT(11, 0), value: 100 }] }),
     readSamples: async () => ({ samples: [] })
   };
-  const keepNp = nativePlugin;
+  const keepHkP = hkP;
   try {
     state = await loadFixture();
     migrateMeals();
     state.profile.health = { on: true, lastSync: last };
-    nativePlugin = () => failP;
+    hkP = () => failP;
     const r0 = await syncHealth({ manual: true });
     eq(state.profile.health.lastSync, last, "başarısız okumada lastSync aynı");
     ok(r0 && r0.days === 0 && !r0.changed, "veri yok");
-    nativePlugin = () => okP;
+    hkP = () => okP;
     const before = state.profile.health.lastSync;
     const r1 = await syncHealth({ manual: true });
     ok(state.profile.health.lastSync !== before, "başarılı okumada lastSync ilerler");
     ok(r1 && r1.days >= 0);
   } finally {
-    nativePlugin = keepNp;
+    hkP = keepHkP;
     state = saved.state;
   }
 });
