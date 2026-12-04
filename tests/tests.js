@@ -1819,7 +1819,7 @@ test("barkod: offToFood saçma değerleri reddeder, birimi ve kalori farkını i
   const mismatch = mod(p => { p.nutriments.carbohydrates_100g = 5; p.nutriments.fat_100g = 0; p.nutriments.proteins_100g = 0; });
   eq([mismatch.status, mismatch.flags.kcalMismatch, mismatch.flags.labelKcal], ["ok", true, 539]);
   const alcoholic = mod(p => { p.nutriments.alcohol_100g = 10; });
-  eq([alcoholic.status, alcoholic.food.alk, alcoholic.flags.kcalMismatch], ["ok", 10, false]);
+  eq([alcoholic.status, alcoholic.food.alk, alcoholic.flags.kcalMismatch], ["ok", 10, true], "%10 eşiği: etiket ile makro kalori ayrışır");
   eq(Math.round(kcalFromMacros(alcoholic.food) * 10) / 10, 603.3, "alkol 7 kcal/g katılmalı");
   const alcoholicMismatch = mod(p => {
     p.nutriments.proteins_100g = 0; p.nutriments.carbohydrates_100g = 0; p.nutriments.fat_100g = 0;
@@ -1842,6 +1842,16 @@ test("barkod: offToFood saçma değerleri reddeder, birimi ve kalori farkını i
   eq(mod(p => { p.serving_quantity = 40; }).food.serving, 40);
   eq(mod(p => { p.serving_quantity = -3; }).food.serving, null);
   eq(mod(p => { delete p.nutriments; }).status, "partial");
+  const edge = mod(p => {
+    p.nutriments["energy-kcal_100g"] = 100;
+    p.nutriments.proteins_100g = 5; p.nutriments.carbohydrates_100g = 5; p.nutriments.fat_100g = 5;
+  });
+  eq(edge.flags.kcalMismatch, true, ">10 kcal ve >%10 fark işaretlenir");
+  const fine = mod(p => {
+    p.nutriments["energy-kcal_100g"] = 100;
+    p.nutriments.proteins_100g = 10; p.nutriments.carbohydrates_100g = 10; p.nutriments.fat_100g = 2;
+  });
+  eq(fine.flags.kcalMismatch, false, "10 kcal altı fark işaretlenmez");
   /* Tahmini değerler (nutriments_estimated) ayrı bir alandır; kullanılmaz. */
   const est = cloneJson(base);
   est.product.nutriments = {};
@@ -1903,11 +1913,12 @@ test("barkod: nativeScan web'de null döner; nativeGet fetch yedeğinde yalnızc
 test("barkod: kayıt kopya oluşturmaz, barkodla ve adla bulunur; dışarıdan metin unitName'e girmez", async () => {
   state = await loadFixture(); migrateMeals();
   try {
-    const key = saveBarcodeFood("3017620422003", { n: "Nutella", p: 6.3, c: 57.5, f: 30.9, lif: 0, br: "Ferrero", serving: 15, src: "off" });
+    const key = saveBarcodeFood("3017620422003", { n: "Nutella", p: 6.3, c: 57.5, f: 30.9, lif: 0, br: "Ferrero", serving: 15, src: "off", kcal100: 539 });
     eq(key, "bc_3017620422003");
     const rec = state.customFoods[key];
     eq(rec, { n: "Nutella", p: 6.3, c: 57.5, f: 30.9, alk: 0, lif: 0, i: "grain", bc: "3017620422003", a: "3017620422003 Ferrero",
-      br: "Ferrero", src: "off", por: [{ n: "porsiyon", g: 15 }] });
+      br: "Ferrero", src: "off", kcal100: 539, por: [{ n: "porsiyon", g: 15 }] });
+    eq(foodEnergyPer100(rec), 539, "kayıtta etiket kalorisi korunmalı");
     ok(!("unit" in rec) && !("unitName" in rec), "unit/unitName yazılmamalı");
     saveBarcodeFood("3017620422003", { n: "Nutella (düzenlendi)", p: 7, c: 57, f: 30, lif: 1, br: "Ferrero", src: "off" });
     eq(Object.keys(state.customFoods).filter(k => k.startsWith("bc_")), ["bc_3017620422003"], "aynı barkod kopya oluşturmamalı");
@@ -1982,9 +1993,11 @@ test("barkod: web'de düğme çizilmez, panel eskisi gibi kalır; uygulamada dü
     app.querySelector("#cf-c").value = "3";
     app.querySelector("#cf-f").value = "0";
     app.querySelector("#cf-l").value = "3";
+    app.querySelector("#cf-kcal-label").value = "48";
     await app.querySelector("#cf-save").onclick();
     const [k, f] = Object.entries(state.customFoods)[0];
-    eq([k.startsWith("cf_"), f.n, f.p, f.c, f.f, f.lif, f.i, "bc" in f], [true, "Deneme", 10, 3, 0, 3, "grain", false]);
+    eq([k.startsWith("cf_"), f.n, f.p, f.c, f.f, f.lif, f.kcal100, f.i, "bc" in f], [true, "Deneme", 10, 3, 0, 3, 48, "grain", false]);
+    eq(foodEnergyPer100(f), 48, "formdaki etiket kalorisi kayda yazılır");
     eq(logPick, k);
   } finally { closeAddPanel(); }
   await openAddPanel();
@@ -2020,14 +2033,16 @@ const driveBarcodeFlow = async lang => {
   ok(box().querySelector("#cf-card"), "önizleme kartı");
   eq(app.querySelector("#cf-n").value, "Nutella");
   eq(["cf-p", "cf-c", "cf-f", "cf-l"].map(id => +app.querySelector("#" + id).value), [6.3, 57.5, 30.9, 0]);
-  ok(app.querySelector("#cf-kcal").textContent.includes("533"), "hesaplanan kalori: " + app.querySelector("#cf-kcal").textContent);
+  eq(+app.querySelector("#cf-kcal-label").value, 539, "OFF etiket kalorisi forma yazılır");
+  ok(app.querySelector("#cf-kcal").textContent.includes("539"), "etiket kalorisi önizleme: " + app.querySelector("#cf-kcal").textContent);
   ok(box().textContent.includes("Open Food Facts") && box().textContent.includes("Ferrero"), "kaynak ve marka");
   ok(!app.querySelector("#custom-form #cf-card"), "tek form açık olmalı");
   eq(a11yBad("önizleme"), []);
   app.querySelector("#cf-p").value = "7"; app.querySelector("#cf-p").oninput();
   await app.querySelector("#cf-save").onclick();
   const rec = state.customFoods.bc_3017620422003;
-  eq([rec.p, rec.bc, rec.src, rec.i, logPick, logQuery], [7, "3017620422003", "off", "grain", "bc_3017620422003", "Nutella"]);
+  eq([rec.p, rec.kcal100, rec.bc, rec.src, rec.i, logPick, logQuery], [7, 539, "3017620422003", "off", "grain", "bc_3017620422003", "Nutella"]);
+  eq(foodEnergyPer100(rec), 539, "barkod kaydı etiket kalorisini korumalı");
   ok(app.querySelector("#pick-amt"), "miktar kartı açılmalı");
 
   /* aynı barkod ikinci kez: ağa çıkılmaz, bilgi penceresi bir daha çıkmaz */
