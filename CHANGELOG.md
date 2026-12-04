@@ -3,6 +3,13 @@
 Sürüm numarası `starboard-site/js/storage.js` içindeki `APP_VERSION` değeridir ve Ayarlar'ın altında görünür.
 Biçim: ANA.ÖZELLİK.DÜZELTME. Veri biçimi değişirse ayrıca `SCHEMA` artırılır ve bir göç adımı eklenir.
 
+## 1.27.7 (yayınlanmadı)
+
+### Düzeltildi
+- iPhone Sağlık eşitlemesinde okuma başarısız olursa son eşitleme zamanı artık ilerlemiyor; bir sonraki açılışta aynı günler yeniden okunur.
+- Yayın adımındaki işe yaramayan önbellek damgası kaldırıldı (önbellek adı zaten sürümle değişiyor).
+- README ve ROADMAP'teki eskimiş bilgiler koda göre düzeltildi.
+
 ## 1.27.6 (yayınlanmadı)
 
 ### Değişti
