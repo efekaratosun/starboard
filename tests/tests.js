@@ -2270,8 +2270,9 @@ test("sağlık: okuma çağrıları (yalnızca okuma, günlük kova, uyku sını
     readSamples: async o => { calls.push(["read", o]); if (o.dataType === "sleep") throw new Error("izin yok"); return { samples: [{ startDate: hkT(10, 8), value: 80, sourceId: "x" }] }; }
   };
   const start = new Date(2026, 10, 10), end = new Date(2026, 10, 11, 9);
-  const data = await hkRead(P, { on: true }, start, end);
+  const { data, ok } = await hkRead(P, { on: true }, start, end);
   eq(data, { steps: { "2026-11-10": 5000 }, sleep: {}, weight: { "2026-11-10": 80 } });
+  eq(ok, true, "en az bir tür okundu");
   const agg = calls.find(c => c[0] === "agg")[1], sl = calls.find(c => c[1].dataType === "sleep")[1];
   eq([agg.dataType, agg.bucket, agg.aggregation, agg.startDate], ["steps", "day", "sum", start.toISOString()]);
   ok(sl.limit >= 1000, "uyku için örnek sınırı yükseltilmeli");
@@ -2285,6 +2286,40 @@ test("sağlık: okuma çağrıları (yalnızca okuma, günlük kova, uyku sını
   eq(hkWindow(new Date(2026, 10, 13, 8).toISOString(), "2026-11-13"), 2);
   eq(hkWindow(new Date(2026, 10, 8, 8).toISOString(), "2026-11-13"), 6);
   eq(hkWindow(new Date(2026, 9, 1).toISOString(), "2026-11-13"), 14);
+  const fail = await hkRead({ queryAggregated: async () => { throw new Error("yok"); }, readSamples: async () => { throw new Error("yok"); } },
+    { steps: true, sleep: true, weight: true }, start, end);
+  eq(fail, { data: { steps: {}, sleep: {}, weight: {} }, ok: false }, "hepsi hata verirse ok false");
+});
+
+test("sağlık: eşitlemede okuma tamamen başarısızsa lastSync ilerlemez", async () => {
+  const saved = { state };
+  const last = "2026-11-01T10:00:00.000Z";
+  const failP = {
+    queryAggregated: async () => { throw new Error("izin yok"); },
+    readSamples: async () => { throw new Error("izin yok"); }
+  };
+  const okP = {
+    queryAggregated: async () => ({ samples: [{ startDate: hkT(10, 0), endDate: hkT(11, 0), value: 100 }] }),
+    readSamples: async () => ({ samples: [] })
+  };
+  const keepNp = nativePlugin;
+  try {
+    state = await loadFixture();
+    migrateMeals();
+    state.profile.health = { on: true, lastSync: last };
+    nativePlugin = () => failP;
+    const r0 = await syncHealth({ manual: true });
+    eq(state.profile.health.lastSync, last, "başarısız okumada lastSync aynı");
+    ok(r0 && r0.days === 0 && !r0.changed, "veri yok");
+    nativePlugin = () => okP;
+    const before = state.profile.health.lastSync;
+    const r1 = await syncHealth({ manual: true });
+    ok(state.profile.health.lastSync !== before, "başarılı okumada lastSync ilerler");
+    ok(r1 && r1.days >= 0);
+  } finally {
+    nativePlugin = keepNp;
+    state = saved.state;
+  }
 });
 
 test("uyku: Dünkü gibi seçili günden önceki en yakın kaydı kopyalar", async () => {

@@ -165,20 +165,21 @@ async function hkRead(P, H, start, end){
   const iso = d => d.toISOString();
   const safe = async f => { try { return await f(); } catch(e){ return null; } };
   const out = { steps: {}, sleep: {}, weight: {} };
+  let ok = false;
   if (H.steps !== false){
     const r = await safe(() => P.queryAggregated({ dataType: "steps", startDate: iso(start), endDate: iso(end), bucket: "day", aggregation: "sum" }));
-    if (r) out.steps = hkStepsByDay(r.samples);
+    if (r){ out.steps = hkStepsByDay(r.samples); ok = true; }
   }
   if (H.sleep !== false){
     const s0 = new Date(start.getTime() - 12 * 3600e3);
     const r = await safe(() => P.readSamples({ dataType: "sleep", startDate: iso(s0), endDate: iso(end), limit: 5000, ascending: true }));
-    if (r) out.sleep = hkSleepByDay(r.samples);
+    if (r){ out.sleep = hkSleepByDay(r.samples); ok = true; }
   }
   if (H.weight !== false){
     const r = await safe(() => P.readSamples({ dataType: "weight", startDate: iso(start), endDate: iso(end), limit: 1000, ascending: true }));
-    if (r) out.weight = hkWeightByDay(r.samples);
+    if (r){ out.weight = hkWeightByDay(r.samples); ok = true; }
   }
-  return out;
+  return { data: out, ok };
 }
 
 /* Eşitler. opts.full: 14 gün (bağlanınca), opts.manual: düğmeyle (değişiklik olmasa da kaydeder).
@@ -191,11 +192,12 @@ async function syncHealth(opts){
   hkBusy = true;
   try {
     const to = today(), from = shiftDays(to, -((o.full ? HK_FULL_DAYS : hkWindow(H.lastSync, to)) - 1));
-    const data = await hkRead(P, H, new Date(from + "T00:00:00"), new Date());
+    const { data, ok } = await hkRead(P, H, new Date(from + "T00:00:00"), new Date());
     const seen = new Set();
     for (const t of HK_TYPES) for (const k of Object.keys(data[t] || {})) if (k >= from && k <= to) seen.add(k);
     const changed = applyHealth(state, data, from, to);
-    state.profile.health = { ...healthOf(state.profile), lastSync: new Date().toISOString() };
+    const health = healthOf(state.profile);
+    if (ok) state.profile.health = { ...health, lastSync: new Date().toISOString() };
     if (changed || o.manual) await saveState(state);
     /* Bir alana yazılırken yeniden çizilmez; odak ve yazılan metin kaybolmasın. */
     const ae = document.activeElement;
