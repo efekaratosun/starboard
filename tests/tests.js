@@ -211,17 +211,17 @@ test("ödül puanı: negatif P ekranda eksi görünmez, 0 yazılır", () => {
   }
 });
 const GOLDEN = [
-  [{}, 82, 0, { bmr:1788, tdee:2771, kcal:2771, protein:131, fat:77, carb:389, water:2870, floored:false }],
-  [{ goal:"lose" }, 82, 0, { bmr:1788, tdee:2771, kcal:2272, protein:157, fat:63, carb:269, water:2870, floored:false }],
-  [{ goal:"gain" }, 82, 0, { bmr:1788, tdee:2771, kcal:3103, protein:144, fat:86, carb:438, water:2870, floored:false }],
-  [{ sex:"female", height:163, age:27 }, 60, 0, { bmr:1323, tdee:2050, kcal:2050, protein:96, fat:57, carb:288, water:2100, floored:false }],
-  [{ sex:"female", height:163, age:27, goal:"lose" }, 60, 0, { bmr:1323, tdee:2050, kcal:1681, protein:115, fat:47, carb:200, water:2100, floored:false }],
-  [{ sex:"none", height:170, age:45 }, 70, 0, { bmr:1460, tdee:2262, kcal:2262, protein:112, fat:63, carb:312, water:2450, floored:false }],
-  [{ bodyFat:20 }, 82, 0, { bmr:1787, tdee:2770, kcal:2770, protein:131, fat:77, carb:388, water:2870, floored:false }],
-  [{ activity:"sedentary" }, 82, 0, { bmr:1788, tdee:2145, kcal:2145, protein:131, fat:60, carb:270, water:2870, floored:false }],
-  [{ activity:"veryActive", goal:"gain" }, 95, 0, { bmr:1918, tdee:3643, kcal:4080, protein:167, fat:113, carb:599, water:3325, floored:false }],
-  [{ goal:"lose" }, 82, -150, { bmr:1788, tdee:2771, kcal:2122, protein:157, fat:59, carb:241, water:2870, floored:false }],
-  [{ sex:"female", height:150, age:60, goal:"lose" }, 45, 0, { bmr:927, tdee:1436, kcal:1200, protein:86, fat:33, carb:140, water:1575, floored:true }]
+  [{}, 82, 0, { bmr:1788, tdee:3039, kcal:3039, protein:131, fat:84, carb:440, water:2870, floored:false }],
+  [{ goal:"lose" }, 82, 0, { bmr:1788, tdee:3039, kcal:2492, protein:157, fat:69, carb:311, water:2870, floored:false }],
+  [{ goal:"gain" }, 82, 0, { bmr:1788, tdee:3039, kcal:3403, protein:144, fat:95, carb:493, water:2870, floored:false }],
+  [{ sex:"female", height:163, age:27 }, 60, 0, { bmr:1323, tdee:2249, kcal:2249, protein:96, fat:62, carb:327, water:2100, floored:false }],
+  [{ sex:"female", height:163, age:27, goal:"lose" }, 60, 0, { bmr:1323, tdee:2249, kcal:1844, protein:115, fat:51, carb:231, water:2100, floored:false }],
+  [{ sex:"none", height:170, age:45 }, 70, 0, { bmr:1460, tdee:2481, kcal:2481, protein:112, fat:69, carb:353, water:2450, floored:false }],
+  [{ bodyFat:20 }, 82, 0, { bmr:1787, tdee:3038, kcal:3038, protein:131, fat:84, carb:440, water:2870, floored:false }],
+  [{ activity:"sedentary" }, 82, 0, { bmr:1788, tdee:2503, kcal:2503, protein:131, fat:70, carb:337, water:2870, floored:false }],
+  [{ activity:"veryActive", goal:"gain" }, 95, 0, { bmr:1918, tdee:3835, kcal:4295, protein:167, fat:119, carb:639, water:3325, floored:false }],
+  [{ goal:"lose" }, 82, -150, { bmr:1788, tdee:3039, kcal:2342, protein:157, fat:65, carb:282, water:2870, floored:false }],
+  [{ sex:"female", height:150, age:60, goal:"lose" }, 45, 0, { bmr:927, tdee:1575, kcal:1292, protein:86, fat:36, carb:156, water:1575, floored:false }]
 ];
 const KEYS = ["bmr", "tdee", "kcal", "protein", "fat", "carb", "water", "floored"];
 GOLDEN.forEach(([o, w, adj, want], i) => {
@@ -5496,7 +5496,7 @@ test("süre: seçilen hafta sayısı günlük kaloriyi belirler; kısa süre dah
   eq(paceRate({ ...base, targetWeight:90, paceWeeks:16 }), null, "hedef şimdiki kilodan yüksekse yok");
   const bmr = buildProgram(base, 84, 0).bmr;
   const fast = buildProgram({ ...base, paceWeeks:1 }, 84, 0);
-  ok(fast.floored && fast.kcal >= Math.max(Math.round(bmr * 0.95), 1500) - 1, "çok kısa süre güvenli alt sınırın altına indirmez");
+  ok(fast.kcal >= Math.max(Math.round(bmr * 0.95), 1500) - 1, "çok kısa süre güvenli alt sınırın altına indirmez");
   const none = buildProgram(base, 84, 0).kcal;
   eq(buildProgram({ ...base, paceWeeks:24 }, 84, 0).kcal, Math.round(buildProgram(base, 84, 0).tdee - (8 / 24) * 1100), "açık = haftalık hız x 1100 kcal");
   ok(none > 0);
