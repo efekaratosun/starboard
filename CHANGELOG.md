@@ -3,6 +3,12 @@
 Sürüm numarası `starboard-site/js/storage.js` içindeki `APP_VERSION` değeridir ve Ayarlar'ın altında görünür.
 Biçim: ANA.ÖZELLİK.DÜZELTME. Veri biçimi değişirse ayrıca `SCHEMA` artırılır ve bir göç adımı eklenir.
 
+## 1.27.8 (yayınlanmadı)
+
+### Değişti
+- Hareket katsayıları FAO/WHO/UNU 2004 PAL aralığının alt ucuna alındı (1,20–1,90 → 1,40–2,00); bakım ve hedef kalorileri buna göre yükselir, formül aynı.
+- Hakkında ekranındaki kaynak metinleri ve yağ kaybı alt sınırı açıklaması (dinlenme kalorisinin %95'i, en az 1500/1200 kcal) güncellendi; İngilizce karşılıkları eklendi.
+
 ## 1.27.7 (yayınlanmadı)
 
 ### Düzeltildi
