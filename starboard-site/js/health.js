@@ -145,12 +145,14 @@ const hkTag = (entry, f) => entry && entry.hk && typeof entry[f] === "number" &&
 
 /* ---- okuma ve eşitleme (yalnızca iPhone) ---- */
 let hkOk = false, hkProbe = null, hkBusy = false, hkAt = 0, hkNote = "";
+/* Okuma eklentisi (nativePlugin("Health")). Testler sahte okuma enjekte eder. */
+let hkP = () => nativePlugin("Health");
 
 /* Sağlık bu cihazda var mı (eski iPad'lerde yok). Web'de hep false. */
 function healthAvailable(){ return IS_NATIVE && hkOk; }
 function probeHealth(){
   if (!hkProbe) hkProbe = (async () => {
-    const P = nativePlugin("Health");
+    const P = hkP();
     if (!P) return false;
     try { const r = await P.isAvailable(); hkOk = !!(r && r.available); } catch(e){ hkOk = false; }
     return hkOk;
@@ -165,37 +167,39 @@ async function hkRead(P, H, start, end){
   const iso = d => d.toISOString();
   const safe = async f => { try { return await f(); } catch(e){ return null; } };
   const out = { steps: {}, sleep: {}, weight: {} };
+  let ok = false;
   if (H.steps !== false){
     const r = await safe(() => P.queryAggregated({ dataType: "steps", startDate: iso(start), endDate: iso(end), bucket: "day", aggregation: "sum" }));
-    if (r) out.steps = hkStepsByDay(r.samples);
+    if (r){ out.steps = hkStepsByDay(r.samples); ok = true; }
   }
   if (H.sleep !== false){
     const s0 = new Date(start.getTime() - 12 * 3600e3);
     const r = await safe(() => P.readSamples({ dataType: "sleep", startDate: iso(s0), endDate: iso(end), limit: 5000, ascending: true }));
-    if (r) out.sleep = hkSleepByDay(r.samples);
+    if (r){ out.sleep = hkSleepByDay(r.samples); ok = true; }
   }
   if (H.weight !== false){
     const r = await safe(() => P.readSamples({ dataType: "weight", startDate: iso(start), endDate: iso(end), limit: 1000, ascending: true }));
-    if (r) out.weight = hkWeightByDay(r.samples);
+    if (r){ out.weight = hkWeightByDay(r.samples); ok = true; }
   }
-  return out;
+  return { data: out, ok };
 }
 
 /* Eşitler. opts.full: 14 gün (bağlanınca), opts.manual: düğmeyle (değişiklik olmasa da kaydeder).
    Dönen: null (çalışmadı) ya da { days: veri gelen gün sayısı, changed }. */
 async function syncHealth(opts){
-  const o = opts || {}, P = nativePlugin("Health");
+  const o = opts || {}, P = hkP();
   if (!P || !state || !state.profile || hkBusy) return null;
   const H = healthOf(state.profile);
   if (!H.on) return null;
   hkBusy = true;
   try {
     const to = today(), from = shiftDays(to, -((o.full ? HK_FULL_DAYS : hkWindow(H.lastSync, to)) - 1));
-    const data = await hkRead(P, H, new Date(from + "T00:00:00"), new Date());
+    const { data, ok } = await hkRead(P, H, new Date(from + "T00:00:00"), new Date());
     const seen = new Set();
     for (const t of HK_TYPES) for (const k of Object.keys(data[t] || {})) if (k >= from && k <= to) seen.add(k);
     const changed = applyHealth(state, data, from, to);
-    state.profile.health = { ...healthOf(state.profile), lastSync: new Date().toISOString() };
+    const health = healthOf(state.profile);
+    if (ok) state.profile.health = { ...health, lastSync: new Date().toISOString() };
     if (changed || o.manual) await saveState(state);
     /* Bir alana yazılırken yeniden çizilmez; odak ve yazılan metin kaybolmasın. */
     const ae = document.activeElement;
@@ -216,7 +220,7 @@ if (IS_NATIVE) document.addEventListener("visibilitychange", () => { if (!docume
 /* İzin ister (yalnızca okuma). iOS pencereyi yalnızca henüz sorulmamış türler için açar;
    okuma reddi uygulamaya bildirilmez, ancak "veri gelmedi" diye anlaşılır. */
 async function hkAuthorize(H){
-  const P = nativePlugin("Health");
+  const P = hkP();
   if (!P) return false;
   try { await P.requestAuthorization({ read: hkReadTypes(H), write: [] }); return true; }
   catch(e){ toast(tx("Sağlık'a bağlanılamadı.")); return false; }

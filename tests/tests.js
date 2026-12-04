@@ -702,7 +702,7 @@ test("yenilikler: görülmeyen sürümler gösterilir, bir kez görülünce bir 
   const after180 = unseenNews("1.8.0");
   eq(after180.map(n => n.v), [...new Set(WHATS_NEW.filter(n => !n.native && verCmp(n.v, "1.8.0") > 0).map(n => n.v))], "aynı sürümün kayıtları tek başlıkta birleşir");
   eq(after180.find(n => n.v === "1.9.0").items, v190.filter(n => !n.native).flatMap(n => n.items), "web'de yalnızca web maddeleri");
-  eq(APP_VERSION, "1.27.6");
+  eq(APP_VERSION, "1.27.7");
   eq(unseenNews("1.9.1").map(n => n.v), ["1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0"], "1.10.0 - 1.24.0 web maddeleri görünür");
   eq(unseenNews("1.12.0").map(n => n.v), ["1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0"], "1.13.0 maddeleri tek başlıkta birleşir");
   eq(unseenNews("1.12.0")[16].items.length, 2, "1.13.0: halkalar ve şerit");
@@ -2270,8 +2270,9 @@ test("sağlık: okuma çağrıları (yalnızca okuma, günlük kova, uyku sını
     readSamples: async o => { calls.push(["read", o]); if (o.dataType === "sleep") throw new Error("izin yok"); return { samples: [{ startDate: hkT(10, 8), value: 80, sourceId: "x" }] }; }
   };
   const start = new Date(2026, 10, 10), end = new Date(2026, 10, 11, 9);
-  const data = await hkRead(P, { on: true }, start, end);
+  const { data, ok: readOk } = await hkRead(P, { on: true }, start, end);
   eq(data, { steps: { "2026-11-10": 5000 }, sleep: {}, weight: { "2026-11-10": 80 } });
+  eq(readOk, true, "en az bir tür okundu");
   const agg = calls.find(c => c[0] === "agg")[1], sl = calls.find(c => c[1].dataType === "sleep")[1];
   eq([agg.dataType, agg.bucket, agg.aggregation, agg.startDate], ["steps", "day", "sum", start.toISOString()]);
   ok(sl.limit >= 1000, "uyku için örnek sınırı yükseltilmeli");
@@ -2285,6 +2286,40 @@ test("sağlık: okuma çağrıları (yalnızca okuma, günlük kova, uyku sını
   eq(hkWindow(new Date(2026, 10, 13, 8).toISOString(), "2026-11-13"), 2);
   eq(hkWindow(new Date(2026, 10, 8, 8).toISOString(), "2026-11-13"), 6);
   eq(hkWindow(new Date(2026, 9, 1).toISOString(), "2026-11-13"), 14);
+  const fail = await hkRead({ queryAggregated: async () => { throw new Error("yok"); }, readSamples: async () => { throw new Error("yok"); } },
+    { steps: true, sleep: true, weight: true }, start, end);
+  eq(fail, { data: { steps: {}, sleep: {}, weight: {} }, ok: false }, "hepsi hata verirse ok false");
+});
+
+test("sağlık: eşitlemede okuma tamamen başarısızsa lastSync ilerlemez", async () => {
+  const saved = { state };
+  const last = "2026-11-01T10:00:00.000Z";
+  const failP = {
+    queryAggregated: async () => { throw new Error("izin yok"); },
+    readSamples: async () => { throw new Error("izin yok"); }
+  };
+  const okP = {
+    queryAggregated: async () => ({ samples: [{ startDate: hkT(10, 0), endDate: hkT(11, 0), value: 100 }] }),
+    readSamples: async () => ({ samples: [] })
+  };
+  const keepHkP = hkP;
+  try {
+    state = await loadFixture();
+    migrateMeals();
+    state.profile.health = { on: true, lastSync: last };
+    hkP = () => failP;
+    const r0 = await syncHealth({ manual: true });
+    eq(state.profile.health.lastSync, last, "başarısız okumada lastSync aynı");
+    ok(r0 && r0.days === 0 && !r0.changed, "veri yok");
+    hkP = () => okP;
+    const before = state.profile.health.lastSync;
+    const r1 = await syncHealth({ manual: true });
+    ok(state.profile.health.lastSync !== before, "başarılı okumada lastSync ilerler");
+    ok(r1 && r1.days >= 0);
+  } finally {
+    hkP = keepHkP;
+    state = saved.state;
+  }
 });
 
 test("uyku: Dünkü gibi seçili günden önceki en yakın kaydı kopyalar", async () => {
@@ -3027,7 +3062,7 @@ test("kolay ekleme: erişilebilirlik (etiketler, adlı düğmeler, toast'ta dü�
 });
 
 test("kolay ekleme: yenilik maddesi, sürüm ve İngilizcesi", () => {
-  eq(APP_VERSION, "1.27.6");
+  eq(APP_VERSION, "1.27.7");
   for (const v of ["1.9.1", "1.10.0", "1.11.0", "1.12.0", "1.14.0"]) {
     const n = WHATS_NEW.find(x => x.v === v);
     ok(n && !n.native && n.items.length === 1, v + " için web'de görünen kısa madde");

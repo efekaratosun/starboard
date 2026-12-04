@@ -19,7 +19,7 @@ Başlangıç durumu (11 Kasım 2026): tek dosyalık (yaklaşık 9.000 satır) bi
 - **iCloud cihaz yedeği:** kayıt dosyası yedekte kalır; hesap olmadığı için telefon değişiminde verinin taşınmasının ana yolu bu. Kural 5.1.3(ii) uygulamanın kendisinin iCloud'a yazmasını hedefliyor gibi görünüyor ama metin ayrım yapmıyor; inceleme itiraz ederse dosya yedek dışına alınır.
 - **Menü sadeleştirme (13 Kasım 2026 kararları):** antrenman ekranları sadeleşti, Bugün'e kısa yol geldi (1.10.0, yayınlanmadı). (1) Program alt sekmeleri "Bugün · Program"; "Nasıl yapılır" ayrı sekme olmaktan çıktı: hareketin yanındaki "nasıl" bağlantısı kalır, tüm hareket rehberine Program sekmesindeki aranabilir liste ile ulaşılır. (2) Program › Bugün tek kart: antrenman adı, ilerleme, salt okunur hareket listesi ve büyük "Antrenmanı başlat" / "Antrenman moduna dön"; set girişi yalnızca antrenman modunda (ek ağırlıklı tekrar alanı ve onaylı seti düzeltme oraya eklendi). (3) Kişisel rekor panosu Ben › Grafikler'e taşındı; yeni rekor kutlaması aynı. (4) Dinlenme günü tek kart: "Bugün dinlenme · Sıradaki: gün, antrenman" ve küçük "Serbest antrenman ekle" bağlantısı (serbest antrenman kartı bununla açılır); program kapalıyken de aynı sadelik. (5) Bugün ekranında saate ve güne göre tek kısa yol düğmesi: saat 05:00-22:00 arası kullanıcının öğün listesinin sırasına göre eşit dilimlenir ("<öğün> ekle" Beslenme › Günlüğüm'de o öğünün besin panelini açar); yapılmışsa sıradaki olası işe (günün antrenmanı: antrenman modunu açar) geçer, iş kalmadıysa düğme çıkmaz; geçmiş günde çıkmaz. Karar saf `shortcutPick()` işlevindedir ve testlidir. Beslenme ekranlarına dokunulmadı.
 
-## Faz 0: Temel (şimdi)
+## Faz 0: Temel ✓
 
 Amaç: projenin kalıcı bir evi ve canlı bir adresi olsun.
 
@@ -35,7 +35,7 @@ Bitti sayılır: Starboard herkese açık bir adreste çalışıyor ve bir deği
 
 Amaç: yeni özellik eklemek mevcut olanı bozmasın.
 
-- [x] Tek dosyayı ayrı dosyalara böl: 3 stil, 19 kod dosyası (`starboard-site/css`, `starboard-site/js`); ekran çıktısı eskisiyle birebir aynı
+- [x] Tek dosyayı ayrı dosyalara böl: 3 stil, 37 kod dosyası (`starboard-site/css`, `starboard-site/js`; `js/lang` ve `js/vendor` hariç); ekran çıktısı eskisiyle birebir aynı
 - [x] Otomatik testler (`tests/`): her gönderimde çalışır, testler kalırsa site yayınlanmaz
 - [x] Hesaplamaları ekran kodundan ayır: ölçüm değerlendirmesi (`assess()`), görev durumu (`taskStatus()`, `goals.js`), grafik verisi (`chartData()`) ve haftalık özet (`weekStats()`) yalnızca sayı ve durum döndürür; ekran kodu bunları metne çevirir. Gün puanı, yıldızlar ve avatar doğrudan hesabı kullanır. Ekran çıktısı Türkçede eskisiyle birebir aynı
 - [x] Çok dilli altyapı: `tx()` çeviri işlevi, dil seçimi (Ayarlar), dile göre tarih ve gün adları
@@ -46,9 +46,9 @@ Amaç: yeni özellik eklemek mevcut olanı bozmasın.
 - [x] Kalan arayüz parçaları: Bugün sayfası açıklamaları, grafik notları, rekor ve süre birimleri, ekran okuyucu etiketleri (47 yeni karşılık). Kayıtlı görev başlıkları kayıtta Türkçe kalır, ekranda çevrilir
 - [x] Birimler: metrik (kg, cm, ml) ya da imperial (lb, ft·in, fl oz). Ayarlar'da ve ilk girişte seçilir; varsayılan tarayıcının bölgesinden (ABD imperial). Kayıt hep metrik kalır, çeviri yalnızca ekranda (`starboard-site/js/units.js`). İngilizcede ondalık ayırıcı nokta
 - [x] İngilizcenin "beta" etiketi kalktı. Yeni kullanıcıda dil tarayıcıdan gelir (Türkçe değilse İngilizce); kaydı olan eski kullanıcı Türkçe kalır; karşılama ekranında dil bağlantısı var
-- [x] Sürüm numarası (`APP_VERSION`, şu an 1.18.0) ve değişiklik günlüğü (`CHANGELOG.md`)
+- [x] Sürüm numarası (`APP_VERSION`, `storage.js`) ve değişiklik günlüğü (`CHANGELOG.md`)
 - [x] Veri şeması sürümleme: `SCHEMA` ve `MIGRATIONS` (`storage.js`); açılışta ve yedek yüklerken kayıt güncel biçime taşınır
-- [x] Test kapsamı genişledi: gün puanı, yıldızlar, haftalık yenileme, veri göçü, dil seçimi (toplam 76 test)
+- [x] Test kapsamı genişledi: gün puanı, yıldızlar, haftalık yenileme, veri göçü, dil seçimi (`tests/tests.js` içinde 263 test)
 - [x] Depolama anahtarı `starboard-state` oldu; eski adla duran kayıt ilk açılışta taşınır ve yedek olarak yerinde kalır
 
 Bitti sayılır: testler geçiyor, eski bir yedek dosyası yeni sürümde sorunsuz açılıyor.
@@ -66,10 +66,10 @@ Amaç: App Store'a çıkmaya değer bir ürün.
 - [x] Kayıtlı öğünler ve haftalık beslenme özeti (1.7.0)
 - [x] Alışveriş listesi, dinlenme sayacı, "Neler yeni" penceresi (1.8.0)
 - [x] Öğün önerileri denetlendi ve yeniden yazıldı (1.9.1): tabak kalıpları, porsiyon sınırları, her gün farklı menü; denetim [docs/OGUN-DENETIMI.md](docs/OGUN-DENETIMI.md)
-- [x] Yazı tipi uygulamaya gömüldü (1.8.1): Nunito `starboard-site/fonts/` altından yüklenir, Google Fonts isteği kalmadı
+- [x] Yazı tipi uygulamaya gömüldü (1.8.1, sonra Saira): `starboard-site/fonts/` altından yüklenir, Google Fonts isteği kalmadı
 - [ ] İçerik genişletme (isteğe bağlı): ülkeye özgü ürünler, daha çok uluslararası tarif, alkollü içecekler (alkolün kalorisi ayrı hesap gerektirir)
 - [x] Erişilebilirlik ve küçük ekran denetimi (1.5.2): 320–414 px'de taşma yok; kontrast AA; dokunma alanları en az 44 px yükseklik; etiketler ve ekran okuyucu bildirimleri. Denetim aracı `tools/a11y-audit.html`. Gerçek iPhone'da VoiceOver ve büyük yazı denemesi Faz 3'te
-- [x] Haftanın takımyıldızı (1.11.0, 14 Kasım kararları): 14 elle çizilmiş şekil, hedef baştan belli (önce kazanılmamışlar), günün puanına göre parlaklık, yıldıza dokununca günün hedefleri, Ben › Grafikler'de gökyüzü atlası, hafta kapanışı, hafta ortası satırı; seri aynı
+- [x] Haftanın takımyıldızı (1.11.0, 14 Kasım kararları): 9 gerçek takımyıldız şekli, hedef baştan belli (önce kazanılmamışlar), günün puanına göre parlaklık, yıldıza dokununca günün hedefleri, hafta şeridine dokununca açılan pencerede gökyüzü atlası, hafta kapanışı; seri aynı
 - [ ] Faz 3'te gerçek cihazda: VoiceOver ile bütün akış, iOS büyük yazı boyutu (Dynamic Type), çentik ve ana ekran çubuğu çevresi. Adım adım liste: [GERCEK-CIHAZ-TESTI.md](docs/GERCEK-CIHAZ-TESTI.md#8-erişilebilirlik) (görünüm: [bölüm 7](docs/GERCEK-CIHAZ-TESTI.md#7-görünüm))
 
 Bu faz diğerleriyle paralel yürür ve yayından sonra da sürer.
@@ -82,7 +82,7 @@ Amaç: web sitesini saran bir kabuk değil, gerçek bir iPhone uygulaması. Appl
 - [x] Kalıcı yerel depolama (iOS, web görünümündeki `localStorage` verisini silebilir): iOS'ta kalıcı depo eklendi
 - [x] Bildirimler: su, uyku ve antrenman hatırlatmaları: saatleri ayarlanabilir (sabah tartısı ve günü kapat dahil)
 - [x] Ortak iOS altyapısı: Türkçe/İngilizce izin metinleri (kamera, Apple Sağlık), yetki dosyası (App.entitlements, HealthKit dalı dolduracak), gizlilik bildirimi (PrivacyInfo.xcprivacy), derleme hattında denetimler
-- [ ] Apple Sağlık (HealthKit) bağlantısı: adım, uyku, kilo (kod hazır, TestFlight bekliyor; deneme listesi: [GERCEK-CIHAZ-TESTI.md](docs/GERCEK-CIHAZ-TESTI.md#4-apple-sağlık))
+- [x] Apple Sağlık (HealthKit) bağlantısı: adım, uyku, kilo (`health.js`, testler; gerçek cihaz doğrulaması TestFlight bekliyor; deneme listesi: [GERCEK-CIHAZ-TESTI.md](docs/GERCEK-CIHAZ-TESTI.md#4-apple-sağlık))
 - [ ] Apple Sağlık'ı gerçek iPhone'da dene (TestFlight): ilk bağlantı, hepsini reddetme, kısmi izin, izni Sağlık'tan geri alma, Watch olan ve olmayan telefon, saat dilimi değişimi, uçak modu, elle girilen değerin korunması, iPad, VoiceOver ile yeni bölüm. App ID'de HealthKit yeteneği açılmalı; simülatörde izin penceresi otomatik onaylanamıyor. Adım adım liste: [GERCEK-CIHAZ-TESTI.md](docs/GERCEK-CIHAZ-TESTI.md#4-apple-sağlık)
 - [x] Barkod okuma (1.9.0, kod ve testler hazır; gerçek cihaz denemesi bekliyor, bkz. [GERCEK-CIHAZ-TESTI.md](docs/GERCEK-CIHAZ-TESTI.md#3-barkod)): paketli ürünün barkodu kamerayla okunur, besin değerleri Open Food Facts'ten (ücretsiz, açık veri) gelir ve kendi yiyeceklerine kaydedilir. Dışarıya yalnızca barkod numarası gider; web'de özellik gizli olduğu için oradaki "hiçbir yere gönderilmez" sözü aynen durur, iPhone'daki metinler ve `PrivacyInfo.xcprivacy` (Arama Geçmişi) güncellendi. Uygulamayı web sitesinden ayıran yerel özelliklerden biri olur (kural 4.2). Eklenti: `@capacitor/barcode-scanner` (Apple Vision, SPM uyumlu)
 - [ ] Barkod okumayı gerçek iPhone'da dene (TestFlight): kamera izni, tarama, vazgeçme, izni reddetme, uçak modu, bulunamayan ürün, aynı barkodun ikinci kez okutulması, VoiceOver. Simülatörde kamera yok. Adım adım liste: [GERCEK-CIHAZ-TESTI.md](docs/GERCEK-CIHAZ-TESTI.md#3-barkod)
