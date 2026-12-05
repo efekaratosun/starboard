@@ -9,6 +9,9 @@ Biçim: ANA.ÖZELLİK.DÜZELTME. Veri biçimi değişirse ayrıca `SCHEMA` artı
 - Hareket katsayıları FAO/WHO/UNU 2004 PAL aralığının alt ucuna alındı (1,20–1,90 → 1,40–2,00); bakım ve hedef kalorileri buna göre yükselir, formül aynı.
 - Hakkında ekranındaki kaynak metinleri ve yağ kaybı alt sınırı açıklaması (dinlenme kalorisinin %95'i, en az 1500/1200 kcal) güncellendi; İngilizce karşılıkları eklendi.
 
+### Düzeltildi
+- Çok yüksek kalori hedeflerinde (3800 kcal ve üstü) öğün önerisi hedefin altında kalıyordu; porsiyonlar öğün kurallarının tavanına kadar büyütülerek hedefe yaklaştırılır. Her öğün yine en çok dört besin ve tek et/balık.
+
 ## 1.27.7 (yayınlanmadı)
 
 ### Düzeltildi
