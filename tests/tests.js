@@ -400,6 +400,25 @@ test("öğünler: her öğün gerçek bir tabak gibi (tek et ya da balık, en fa
   }
 });
 
+test("öğünler: çok yüksek kalori hedefinde menü hedefin en az %95'i", async () => {
+  const fixture = await loadFixture();
+  const meaty = k => FOODS[k] && ["meat", "poultry", "fish"].includes(FOODS[k].i);
+  for (const cuisine of ["tr", "intl"]) for (let v = 0; v < 6; v++) {
+    state = JSON.parse(JSON.stringify(fixture));
+    state.mealPrefs.cuisine = cuisine;
+    const p = buildProgram(profileOf({ activity:"veryActive", goal:"gain" }), 95, 0);
+    const m = buildMeals(p, v);
+    const where = `${cuisine}, seçenek ${v}`;
+    ok(m.total.kcal >= p.kcal * 0.95, `menü ${m.total.kcal} kcal, hedef ${p.kcal} kcal · ${where}`);
+    for (const meal of m.meals) {
+      const keys = meal.items.map(i => i.key).filter(Boolean);
+      ok(keys.filter(meaty).length <= 1, `${meal.name}: birden çok et ya da balık · ${where}`);
+      ok(keys.length <= 4, `${meal.name}: ${keys.length} besin · ${where}`);
+    }
+  }
+  state = null;
+});
+
 test("öğünler: diyet seçiliyken de öğüne yakışan besinler çıkar", async () => {
   const fixture = await loadFixture();
   const legume = k => foodCat(FOODS[k]) === "baklagil";
