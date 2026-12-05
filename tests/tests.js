@@ -1929,6 +1929,8 @@ test("barkod: kayıt kopya oluşturmaz, barkodla ve adla bulunur; dışarıdan m
     saveBarcodeFood("3017620422003", { n: "Nutella (düzenlendi)", p: 7, c: 57, f: 30, lif: 1, br: "Ferrero", src: "off" });
     eq(Object.keys(state.customFoods).filter(k => k.startsWith("bc_")), ["bc_3017620422003"], "aynı barkod kopya oluşturmamalı");
     eq(state.customFoods[key].n, "Nutella (düzenlendi)");
+    eq(state.customFoods[key].kcal100, 539, "kcal100 olmadan güncelleme önceki etiket kalorisini silmemeli");
+    eq(foodEnergyPer100(state.customFoods[key]), 539, "güncellemede etiket kalorisi korunur");
     ok(!("por" in state.customFoods[key]), "porsiyon yoksa yazılmaz");
 
     eq(foodByBarcode("3017620422003")[0], key);
@@ -2603,6 +2605,28 @@ test("kendi yiyeceklerim: etiket kalorisi alanı boşaltılırsa kayıttaki eski
     eq(Math.round(foodEnergyPer100(state.customFoods[NUTELLA])), 533, "kalori yeniden makrodan hesaplanır");
     ok(!app.querySelector("#mf-edit") && myFoodEdit === null, "kayıt hatasız tamamlanır");
   } finally { closeMyFoods(); }
+});
+
+test("barkod: etiket kalorisi alanı boşaltılırsa kayıttaki eski kcal100 silinir", async () => {
+  const found = await offFx("off-found");
+  try {
+    await withBarcode(async () => {
+      nativeScan = async () => ({ status: "ok", code: "3017620422003" });
+      nativeGet = async () => ({ status: 200, data: found });
+      await openAddPanel();
+      const flow = startBarcodeFlow();
+      await confirmBarcodeInfo(flow);
+      eq(app.querySelector("#cf-n").value, "Nutella", "önizleme formu açılır");
+      eq(+app.querySelector("#cf-kcal-label").value, 539, "etiket kalorisi forma yazılır");
+      /* Aynı barkod daha önce etiket kalorisiyle kaydedilmiş olsun; form hâlâ barkod yolu (pre.bc) ile açık. */
+      const key = saveBarcodeFood("3017620422003", { n: "Nutella", p: 6.3, c: 57.5, f: 30.9, lif: 0, br: "Ferrero", src: "off", kcal100: 539 });
+      eq(state.customFoods[key].kcal100, 539, "kayıtta etiket kalorisi var");
+      app.querySelector("#cf-kcal-label").value = "";
+      app.querySelector("#cf-kcal-label").oninput();
+      await app.querySelector("#cf-save").onclick();
+      ok(!Object.hasOwn(state.customFoods[key], "kcal100"), "boşaltılan etiket kalorisi barkod kaydından silinmeli");
+    });
+  } finally { closeAddPanel(); }
 });
 
 test("özel besin formu: İsteğe bağlı ve etiket kalorisi hatası İngilizcede çevrilir", async () => {
