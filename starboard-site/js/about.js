@@ -9,8 +9,8 @@ const DISCLAIMER = tx("Starboard genel sağlık ve fitness takibi içindir; tıb
 /* Kodda kullanılan yöntemler ve dayandıkları kaynaklar. Hesap değişirse burası da güncellenir. */
 const SOURCES = [
   [tx("Bazal metabolizma"), tx("Mifflin-St Jeor denklemi (Mifflin ve ark., 1990); yağ oranı girildiyse Katch-McArdle denklemi.")],
-  [tx("Günlük enerji ihtiyacı"), tx("Bazal metabolizma × aktivite katsayısı (1,2–1,9), yaygın kullanılan fiziksel aktivite katsayıları.")],
-  [tx("Kalori hedefi"), tx("Yağ kaybında bakımın yaklaşık %18 altı, kas kazanımında %12 üstü. Alt sınır erkekte 1500, kadında 1200 kcal. Kas kazanımında bakımın %5–20 üstü (Iraki ve ark., 2019). Kilo yönetimi: NICE CG189.")],
+  [tx("Günlük enerji ihtiyacı"), tx("Bazal metabolizma × aktivite katsayısı (1,40–2,00), FAO/WHO/UNU 2004 PAL aralığının alt ucu.")],
+  [tx("Kalori hedefi"), tx("Yağ kaybında bakımın yaklaşık %18 altı, kas kazanımında %12 üstü. Yağ kaybı alt sınırı dinlenme kalorisinin %95'i; erkekte 1500, kadında 1200 kcal'den aşağı inmez. Kas kazanımında bakımın %5–20 üstü (Iraki ve ark., 2019). Kilo yönetimi: NICE CG189.")],
   [tx("Protein"), tx("Yağsız kütle başına 2,0–2,4 g/kg, en fazla vücut ağırlığı başına 2,5 g (ISSN pozisyon bildirisi, Jäger ve ark., 2017; Helms ve ark., 2014).")],
   [tx("Yağ ve karbonhidrat"), tx("Yağ kalorinin %25'i (kabul edilebilir aralık %20–35, ABD Ulusal Tıp Akademisi); kalan kalori karbonhidrattan.")],
   [tx("Lif"), tx("1000 kcal başına 14 g (ABD Beslenme Rehberi).")],

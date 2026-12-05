@@ -2,11 +2,11 @@
 
 /* ---------------- program hesabı ---------------- */
 const ACTIVITY = {
-  sedentary:{label:tx("Hareketsiz"), d:tx("masa başı, spor yok"), m:1.20},
-  light:{label:tx("Az hareketli"), d:tx("haftada 1-3 gün hafif spor"), m:1.375},
-  moderate:{label:tx("Orta"), d:tx("haftada 3-5 gün spor"), m:1.55},
-  active:{label:tx("Aktif"), d:tx("haftada 6-7 gün spor"), m:1.725},
-  veryActive:{label:tx("Çok aktif"), d:tx("günde iki antrenman ya da bedensel iş"), m:1.90}
+  sedentary:{label:tx("Hareketsiz"), d:tx("masa başı, spor yok"), m:1.40},
+  light:{label:tx("Az hareketli"), d:tx("haftada 1-3 gün hafif spor"), m:1.55},
+  moderate:{label:tx("Orta"), d:tx("haftada 3-5 gün spor"), m:1.70},
+  active:{label:tx("Aktif"), d:tx("haftada 6-7 gün spor"), m:1.85},
+  veryActive:{label:tx("Çok aktif"), d:tx("günde iki antrenman ya da bedensel iş"), m:2.00}
 };
 const GOAL = {
   lose:{label:tx("Yağ kaybı"), m:0.82, protein:2.4, range:[-1.00,-0.35]},

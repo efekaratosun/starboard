@@ -29,9 +29,9 @@ function weighDue(days, key){
 
 /* Kalori bandı.
    Yağ kaybı: hedefin altı serbest ama güvenli sınıra kadar. Alt sınır üç
-   ölçünün en yükseği: hedefin 500 kcal altı, bakım kalorisinin 1000 kcal
-   altı (NICE'ın denetimsiz önerdiği en büyük açık) ve bazal metabolizmaya
-   dayalı taban (erkekte 1500, kadında 1200 kcal'den az değil).
+   ölçünün en yükseği: dinlenme kalorisinin %95'i (erkekte en az 1500,
+   kadında en az 1200 kcal), hedefin 500 kcal altı ve bakımın 1000 kcal
+   altı (NICE'ın denetimsiz önerdiği en büyük açık).
    Koruma: hedefin ±%10'u. Kas kazanımı: bakımın %5-20 üstü (Iraki ve ark. 2019).
    Dönen: { goal, G: hedef, T: bakım, lo, hi } */
 function kcalRange(program, profile){
