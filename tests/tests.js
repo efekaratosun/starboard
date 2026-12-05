@@ -1929,6 +1929,8 @@ test("barkod: kayıt kopya oluşturmaz, barkodla ve adla bulunur; dışarıdan m
     saveBarcodeFood("3017620422003", { n: "Nutella (düzenlendi)", p: 7, c: 57, f: 30, lif: 1, br: "Ferrero", src: "off" });
     eq(Object.keys(state.customFoods).filter(k => k.startsWith("bc_")), ["bc_3017620422003"], "aynı barkod kopya oluşturmamalı");
     eq(state.customFoods[key].n, "Nutella (düzenlendi)");
+    eq(state.customFoods[key].kcal100, 539, "kcal100 olmadan güncelleme önceki etiket kalorisini silmemeli");
+    eq(foodEnergyPer100(state.customFoods[key]), 539, "güncellemede etiket kalorisi korunur");
     ok(!("por" in state.customFoods[key]), "porsiyon yoksa yazılmaz");
 
     eq(foodByBarcode("3017620422003")[0], key);

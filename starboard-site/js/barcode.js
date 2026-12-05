@@ -139,13 +139,16 @@ function foodByBarcode(code){
   return null;
 }
 
-/* food: { n, p, c, f, alk?, lif?, br?, serving?, src?, kcal100? }. Aynı barkod aynı anahtara yazılır, kopya olmaz. */
+/* food: { n, p, c, f, alk?, lif?, br?, serving?, src?, kcal100? }. Aynı barkod aynı anahtara yazılır, kopya olmaz.
+   Güncellemede kcal100 verilmezse önceki etiket kalorisi korunur; açıkça silmek için null verilir. */
 function saveBarcodeFood(code, food){
   const bc = normGtin(code), key = "bc_" + bc;
+  const prev = state && state.customFoods && state.customFoods[key];
   const br = typeof food.br === "string" ? food.br.slice(0, 40) : "";
   const rec = { n: String(food.n || bc).slice(0, 80), p: food.p, c: food.c, f: food.f,
     alk: food.alk || 0, lif: food.lif || 0, i: "grain", bc, a: bc + (br ? " " + br : "") };
   if (Number.isFinite(food.kcal100)) rec.kcal100 = Math.round(food.kcal100);
+  else if (food.kcal100 !== null && prev && Number.isFinite(prev.kcal100)) rec.kcal100 = prev.kcal100;
   if (br) rec.br = br;
   if (food.src === "off") rec.src = "off";
   if (food.serving > 0) rec.por = [{ n: tx("porsiyon"), g: Math.round(food.serving) }];
