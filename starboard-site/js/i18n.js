@@ -92,6 +92,7 @@ function setLang(l){
 
 Object.assign(I18N.en, {
   "Etiketteki kalori (100 g)": "Calories on label (per 100 g)",
+  "İsteğe bağlı": "Optional",
   "Etiket kalorisi 0 ile 950 arasında bir sayı olmalı.": "Label calories must be a number from 0 to 950.",
   "{0} kcal / 100 g": "{0} kcal / 100 g"
 });

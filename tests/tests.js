@@ -9,6 +9,12 @@ const eq = (got, want, msg) => {
   const g = JSON.stringify(got), w = JSON.stringify(want);
   if (g !== w) throw new Error(`${msg || "eşit değil"}: beklenen ${w}, gelen ${g}`);
 };
+/* Nesne alanlarının eklenme sırası önemli değil: karşılaştırmadan önce anahtarları sırala.
+   Dizilerin sırası anlamlı olduğu için olduğu gibi kalır, içindeki nesneler sıralanır. */
+const sortedFields = v => Array.isArray(v) ? v.map(sortedFields)
+  : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sortedFields(v[k])]))
+  : v;
+const eqFields = (got, want, msg) => eq(sortedFields(got), sortedFields(want), msg);
 const ok = (cond, msg) => { if (!cond) throw new Error(msg || "koşul sağlanmadı"); };
 
 /* Testler kullanıcının gerçek kaydına dokunmasın: kaydetme yalnızca bellekte kalır. */
@@ -1916,8 +1922,8 @@ test("barkod: kayıt kopya oluşturmaz, barkodla ve adla bulunur; dışarıdan m
     const key = saveBarcodeFood("3017620422003", { n: "Nutella", p: 6.3, c: 57.5, f: 30.9, lif: 0, br: "Ferrero", serving: 15, src: "off", kcal100: 539 });
     eq(key, "bc_3017620422003");
     const rec = state.customFoods[key];
-    eq(rec, { n: "Nutella", p: 6.3, c: 57.5, f: 30.9, alk: 0, lif: 0, i: "grain", bc: "3017620422003", a: "3017620422003 Ferrero",
-      br: "Ferrero", src: "off", kcal100: 539, por: [{ n: "porsiyon", g: 15 }] });
+    eqFields(rec, { n: "Nutella", p: 6.3, c: 57.5, f: 30.9, alk: 0, lif: 0, i: "grain", bc: "3017620422003", a: "3017620422003 Ferrero",
+      br: "Ferrero", src: "off", kcal100: 539, por: [{ n: "porsiyon", g: 15 }] }, "barkod kaydının alanları");
     eq(foodEnergyPer100(rec), 539, "kayıtta etiket kalorisi korunmalı");
     ok(!("unit" in rec) && !("unitName" in rec), "unit/unitName yazılmamalı");
     saveBarcodeFood("3017620422003", { n: "Nutella (düzenlendi)", p: 7, c: 57, f: 30, lif: 1, br: "Ferrero", src: "off" });
@@ -2579,6 +2585,41 @@ test("kendi yiyeceklerim: düzenleme alanları dolu gelir, barkod ve ek alanlar 
     await app.querySelector("#cf-save").onclick();
     eq(state.customFoods.cf_1, { n: "Mercimek köftesi", p: 8, c: 3, f: 5, lif: 4, i: "grain" }, "1 g lif farkı kabul edilir, yeni alan eklenmez");
   } finally { closeMyFoods(); }
+});
+
+test("kendi yiyeceklerim: etiket kalorisi alanı boşaltılırsa kayıttaki eski kcal100 silinir", async () => {
+  await myFoodsFixture();
+  try {
+    state.customFoods[NUTELLA].kcal100 = 539;
+    render();
+    app.querySelector("#mf-toggle").onclick();
+    app.querySelector(`[data-mf-edit="${NUTELLA}"]`).onclick();
+    eq(+app.querySelector("#cf-kcal-label").value, 539, "eski etiket kalorisi forma dolu gelir");
+    eq(foodEnergyPer100(state.customFoods[NUTELLA]), 539, "kayıt etiket kalorisini kullanır");
+    app.querySelector("#cf-kcal-label").value = "";
+    app.querySelector("#cf-kcal-label").oninput();
+    await app.querySelector("#cf-save").onclick();
+    ok(!Object.hasOwn(state.customFoods[NUTELLA], "kcal100"), "boşaltılan etiket kalorisi kayıttan silinmeli");
+    eq(Math.round(foodEnergyPer100(state.customFoods[NUTELLA])), 533, "kalori yeniden makrodan hesaplanır");
+    ok(!app.querySelector("#mf-edit") && myFoodEdit === null, "kayıt hatasız tamamlanır");
+  } finally { closeMyFoods(); }
+});
+
+test("özel besin formu: İsteğe bağlı ve etiket kalorisi hatası İngilizcede çevrilir", async () => {
+  await openAddPanel();
+  try {
+    await withLang("en", async () => {
+      I18N_MISSING.clear();
+      app.querySelector("#custom-toggle").onclick();
+      eq(app.querySelector("#cf-kcal-label").placeholder, "Optional", "İsteğe bağlı çevirisi");
+      app.querySelector("#cf-n").value = "Test";
+      for (const [id, v] of [["cf-p", "10"], ["cf-c", "10"], ["cf-f", "0"]]) app.querySelector("#" + id).value = v;
+      app.querySelector("#cf-kcal-label").value = "1000";
+      await app.querySelector("#cf-save").onclick();
+      eq(app.querySelector("#cf-err").textContent, "Label calories must be a number from 0 to 950.", "İngilizce hata metni");
+      eq([...I18N_MISSING], [], "İngilizce karşılığı olmayan metin");
+    });
+  } finally { closeAddPanel(); }
 });
 
 test("kendi yiyeceklerim: başka form açılınca düzenleme formu kapanır, kimlikler çakışmaz", async () => {

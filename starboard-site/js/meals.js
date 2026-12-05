@@ -760,8 +760,9 @@ function wireCustomForm(box, pre){
     el.oninput = () => { clearError(); showKcal(); };
   });
   showKcal();
+  /* Çağıranlar mesajı tx() ile çevirerek verir; fail yalnızca gösterir. */
   const fail = (message, fields) => {
-    $("cf-err").textContent = tx(message);
+    $("cf-err").textContent = message;
     fields.forEach(el => el.setAttribute("aria-invalid", "true"));
     fields[0]?.focus();
   };
@@ -770,24 +771,25 @@ function wireCustomForm(box, pre){
   $("cf-save").onclick = async () => {
     clearError();
     const n = $("cf-n").value.trim();
-    if (!n) return fail("Bir ad yaz.", [$("cf-n")]);
+    if (!n) return fail(tx("Bir ad yaz."), [$("cf-n")]);
     const values = Object.fromEntries(FOOD_VALUES.map(k => [k, read(k)]));
     const missing = FOOD_MACROS.filter(k => values[k] === null);
-    if (missing.length) return fail("Protein, karbonhidrat ve yağı 100 gram için gir.", missing.map(field));
+    if (missing.length) return fail(tx("Protein, karbonhidrat ve yağı 100 gram için gir."), missing.map(field));
     values.lif ??= 0;
     values.alk ??= 0;
     const problem = customFoodValueError(values);
-    if (problem) return fail(problem.message, problem.fields.map(field).filter(Boolean));
+    if (problem) return fail(tx(problem.message), problem.fields.map(field).filter(Boolean));
     const labelK = readLabelKcal();
     if (Number.isNaN(labelK))
-      return fail("Etiket kalorisi 0 ile 950 arasında bir sayı olmalı.", [$("cf-kcal-label")]);
+      return fail(tx("Etiket kalorisi 0 ile 950 arasında bir sayı olmalı."), [$("cf-kcal-label")]);
     const kcalPatch = labelK === null ? {} : { kcal100: Math.round(labelK) };
     const { p, c, f, lif, alk } = values;
     /* Düzenleme: yalnızca ad ve değerler değişir; barkod, marka, porsiyon, kaynak ve anahtar kalır. */
     if (pre.edit){
       const rec = (state.customFoods || {})[pre.edit];
-      if (!rec) return fail("Bu besin artık listede yok.", []);
+      if (!rec) return fail(tx("Bu besin artık listede yok."), []);
       Object.assign(rec, { n: n.slice(0, 80), p, c, f, lif, ...kcalPatch });
+      /* Etiket kalorisi alanı boşaltıldıysa kayıttaki eski değer kalmasın. */
       if (labelK === null) delete rec.kcal100;
       if (field("alk")) rec.alk = alk;
       myFoodEdit = null;
