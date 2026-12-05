@@ -2607,6 +2607,28 @@ test("kendi yiyeceklerim: etiket kalorisi alanı boşaltılırsa kayıttaki eski
   } finally { closeMyFoods(); }
 });
 
+test("barkod: etiket kalorisi alanı boşaltılırsa kayıttaki eski kcal100 silinir", async () => {
+  const found = await offFx("off-found");
+  try {
+    await withBarcode(async () => {
+      nativeScan = async () => ({ status: "ok", code: "3017620422003" });
+      nativeGet = async () => ({ status: 200, data: found });
+      await openAddPanel();
+      const flow = startBarcodeFlow();
+      await confirmBarcodeInfo(flow);
+      eq(app.querySelector("#cf-n").value, "Nutella", "önizleme formu açılır");
+      eq(+app.querySelector("#cf-kcal-label").value, 539, "etiket kalorisi forma yazılır");
+      /* Aynı barkod daha önce etiket kalorisiyle kaydedilmiş olsun; form hâlâ barkod yolu (pre.bc) ile açık. */
+      const key = saveBarcodeFood("3017620422003", { n: "Nutella", p: 6.3, c: 57.5, f: 30.9, lif: 0, br: "Ferrero", src: "off", kcal100: 539 });
+      eq(state.customFoods[key].kcal100, 539, "kayıtta etiket kalorisi var");
+      app.querySelector("#cf-kcal-label").value = "";
+      app.querySelector("#cf-kcal-label").oninput();
+      await app.querySelector("#cf-save").onclick();
+      ok(!Object.hasOwn(state.customFoods[key], "kcal100"), "boşaltılan etiket kalorisi barkod kaydından silinmeli");
+    });
+  } finally { closeAddPanel(); }
+});
+
 test("özel besin formu: İsteğe bağlı ve etiket kalorisi hatası İngilizcede çevrilir", async () => {
   await openAddPanel();
   try {

@@ -800,7 +800,9 @@ function wireCustomForm(box, pre){
     state.customFoods = state.customFoods || {};
     let key;
     if (pre.bc){
-      key = saveBarcodeFood(pre.bc, { n, p, c, f, alk, lif, br: pre.br, serving: pre.serving, src: pre.src, ...kcalPatch });
+      /* Etiket kalorisi alanı boşaltıldıysa saveBarcodeFood eski kcal100'u silmeli: açıkça null gönder.
+         (Alan doluysa yuvarlanmış değer iletilir; edit yolu zaten labelK === null ik delete ediyor.) */
+      key = saveBarcodeFood(pre.bc, { n, p, c, f, alk, lif, br: pre.br, serving: pre.serving, src: pre.src, kcal100: labelK === null ? null : Math.round(labelK) });
     } else {
       key = "cf_" + Date.now();
       while (Object.hasOwn(state.customFoods, key)) key += "_";
