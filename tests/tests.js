@@ -280,6 +280,49 @@ test("program: recomp hedefi hafif açık, yüksek protein ve güç öncelikli",
   eq([base.kcal, base.protein], [3039, 131], "koruma tabanı değişmedi");
 });
 
+test("recomp: PACE kaydı yok, paceRate null döner (süre paneli yok)", () => {
+  ok(GOAL.recomp && typeof GOAL.recomp.label === "string", "recomp GOAL'da tanımlı");
+  ok(!("recomp" in PACE) && PACE.recomp === undefined, "PACE[recomp] olmamalı");
+  const prof = profileOf({ goal:"recomp", targetWeight:90, paceWeeks:12, startWeight:104 });
+  eq(paceRate(prof), null, "recomp profilinde süre hızı üretilmez");
+  eq(paceRate({ ...prof, paceWeeks:null }), null, "paceWeeks olsa bile recomp için null");
+});
+
+test("recomp: ayarlar ve kurulum hedef listesinde; Bugün recomp kalori bandı", async () => {
+  const label = GOAL.recomp.label;
+  const keys = Object.entries(GOAL).map(([k]) => k);
+  ok(keys.includes("recomp"), "Object.entries(GOAL) recomp içerir");
+
+  const prev = { state, ob, appHtml: app.innerHTML };
+  try {
+    state = await loadFixture();
+    state.profile.goal = "recomp";
+    const sel = settingsView();
+    ok(sel.includes(`value="recomp"`) && sel.includes(label), "ayarlarda recomp seçeneği ve etiket");
+
+    const step = OB_STEPS.find(s => s.id === "goal");
+    ob = { ...obDefaults(), goal:"recomp", weight:80, units:"metric" };
+    app.innerHTML = step.body();
+    const card = app.querySelector('[data-oc="recomp"]');
+    ok(card && card.textContent.includes(label), "kurulumda recomp kartı ve etiket");
+    app.innerHTML = obSummary();
+    ok(app.textContent.includes(label), "kurulum özetinde hedef etiketi");
+
+    const program = buildProgram(state.profile, 82, 0);
+    eq(kcalRange(program, state.profile).goal, "recomp", "Bugün kalori bandı recomp hedefini taşır");
+    const underRecomp = kcalBand(program).underMsg(program.kcal - 50);
+    ok(/proteini ve antrenmanı koru/.test(underRecomp), "Bugün recomp'e özgü kalori mesajı");
+    state.profile.goal = "maintain";
+    const programM = buildProgram(state.profile, 82, 0);
+    ok(underRecomp !== kcalBand(programM).underMsg(programM.kcal - 50),
+      "recomp mesajı koruma bandından ayrılır");
+  } finally {
+    state = prev.state; ob = prev.ob;
+    app.innerHTML = prev.appHtml;
+    app.replaceChildren();
+  }
+});
+
 /* ---- besin verisi ---- */
 test("besinler: her kaydın adı ve geçerli makroları var", () => {
   const bad = [];
