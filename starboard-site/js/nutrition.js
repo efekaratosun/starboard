@@ -1233,6 +1233,70 @@ function roundTo(g, step, lo, hi){
   return Math.max(r, 0);
 }
 
+/* Öğün kurallarındaki akla yatkın tavan (gram). PORTION alt sınırına dokunmaz.
+   Yüksek hedefte porsiyon bu tavana kadar büyüyebilir; daha düşük hedeflerde kullanılmaz. */
+function suggestCap(k){
+  const f = FOODS[k];
+  const liquid = new Set(["yogurt","suzme","skyr","yunanyogurt","kefir","sut","ayran","cacik","soyasutu","bitkiselyogurt"]);
+  if (k === "yumurta") return 150;
+  if (f.unit) return f.unit * 2;
+  if (f.i === "egg") return 350;
+  if (f.i === "fruit") return fruitServing(k) * 2;
+  if (liquid.has(k)) return 300;
+  if (["lor","cottage","cokelek"].includes(k)) return 200;
+  if (f.i === "dairy") return 100;
+  if (["meat","poultry","fish"].includes(f.i)) return 300;
+  if (f.i === "bread") return 150;
+  if (f.i === "grain") {
+    if (BREAKFAST_GRAINS.has(k) || k === "tahilhalka") return 120;
+    return /\((pişmiş|haşlanmış)\)/.test(f.n) ? 480 : 180;
+  }
+  if (f.i === "legume") {
+    if (f.n.endsWith("(haşlanmış)")) return 300;
+    return f.c >= 45 ? 130 : 250;
+  }
+  if (["tahin","fistikezmesi","findikezmesi","bademezmesi"].includes(k)) return 32;
+  if (f.i === "nuts") return 40;
+  if (k === "zeytin" || k === "yesilzeytin") return 40;
+  if (f.i === "oil") return 25;
+  if (f.i === "avocado") return 150;
+  if (f.i === "potato") return 450;
+  return 300;
+}
+
+/* 1.2'lik esneme ~3400 kcal'lik günleri dolduruyor. Bunun üstünde tabaklar tavana
+   yapışıp hedeften kopuyor; o günlerde porsiyonu, öğün kurallarının tavanına kadar,
+   hedefe yaklaşacak biçimde büyüt. Daha düşük hedeflerde menü aynı kalır. */
+const HIGH_MEAL_KCAL = 3800;
+function topUpHighTarget(comps, program, baseK, baseP){
+  if (!(program.kcal >= HIGH_MEAL_KCAL) || !comps.length) return;
+  const kcalOf = c => c.n.k * c.g, protOf = c => c.n.p * c.g;
+  let dayK = baseK + comps.reduce((a, c) => a + kcalOf(c), 0);
+  let dayP = baseP + comps.reduce((a, c) => a + protOf(c), 0);
+  const aim = program.kcal * 0.98, roof = program.kcal * 1.06, pRoof = program.protein * 1.35;
+  if (dayK >= aim) return;
+  const fruitLoad = m => comps.reduce((a, c) => a + (c.m === m && FOODS[c.k].i === "fruit" ? c.g / fruitServing(c.k) : 0), 0);
+  for (let guard = 0; guard < 500 && dayK < aim; guard++){
+    let best = null;
+    for (const c of comps){
+      const step = c.step || 5;
+      const room = suggestCap(c.k) - c.g;
+      if (!(room >= step - 0.01)) continue;
+      const add = step;
+      const dK = c.n.k * add, dP = c.n.p * add;
+      if (dayK + dK > roof && dayK >= program.kcal * 0.95) continue;
+      if (dayP + dP > pRoof) continue;
+      if (FOODS[c.k].i === "fruit" && fruitLoad(c.m) + add / fruitServing(c.k) > 2.01) continue;
+      const score = dK / (1 + dP * 4);
+      if (!best || score > best.score) best = { c, add, dK, dP, score };
+    }
+    if (!best) break;
+    best.c.g += best.add;
+    dayK += best.dK;
+    dayP += best.dP;
+  }
+}
+
 function buildMeals(program, variantIndex, preview){
   const prefs = preview || mealPrefs();
   const usage = preview ? {} : foodUsage();
@@ -1302,6 +1366,7 @@ acc.p += fo.p*x.g/100; acc.c += fo.c*x.g/100; acc.f += fo.f*x.g/100; acc.alk += 
     comps.forEach(c => { if (c.step > 5){ c.g = roundTo(c.g, c.step, c.lo, c.hi); c.lock = true; } });
     solvePortions(comps, meals, T);
     comps.forEach(c => { if (!c.lock) c.g = roundTo(c.g, 5, c.lo, c.hi); });
+    topUpHighTarget(comps, program, dayFix, fixed.reduce((a, x) => a + x.p, 0));
   }
 
   const total = { p:0, c:0, f:0, alk:0, lif:0, kcal:0 };

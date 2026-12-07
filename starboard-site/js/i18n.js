@@ -10,6 +10,10 @@ const LANGS = [["tr", "Türkçe"], ["en", "English"]];
 const LOCALES = { tr:"tr-TR", en:"en-US" };
 const LANG_KEY = "starboard-lang";
 const I18N = { en: window.STARBOARD_EN || {} };
+Object.assign(I18N.en, {
+  "Bazal metabolizma × aktivite katsayısı (1,40–2,00), FAO/WHO/UNU 2004 PAL aralığının alt ucu.": "Basal metabolic rate × activity factor (1.40–2.00), lower end of the FAO/WHO/UNU 2004 PAL range.",
+  "Yağ kaybında bakımın yaklaşık %18 altı, kas kazanımında %12 üstü. Yağ kaybı alt sınırı dinlenme kalorisinin %95'i; erkekte 1500, kadında 1200 kcal'den aşağı inmez. Kas kazanımında bakımın %5–20 üstü (Iraki ve ark., 2019). Kilo yönetimi: NICE CG189.": "About 18% below maintenance for fat loss, 12% above for muscle gain. Fat-loss floor is 95% of resting calories, not below 1500 kcal for men or 1200 kcal for women. Muscle gain range 5–20% above maintenance (Iraki et al., 2019). Weight management: NICE CG189."
+});
 const I18N_MISSING = new Set();
 
 /* Dil sırasıyla şuradan belirlenir:
