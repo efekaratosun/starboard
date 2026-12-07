@@ -596,8 +596,8 @@ const myFoodList = () => Object.entries(state.customFoods || {}).filter(([, f]) 
 
 function myFoodPre(key){
   const f = (state.customFoods || {})[key];
-  return { edit: key, bc: f.bc, n: f.n, p: f.p, c: f.c, f: f.f, alk: f.alk, lif: f.lif, cancel: true,
-    title: f.bc ? tx("Barkod {0}", [esc(f.bc)]) : null };
+  return { edit: key, bc: f.bc, n: f.n, p: f.p, c: f.c, f: f.f, alk: f.alk, lif: f.lif,
+    kcal100: f.kcal100, cancel: true, title: f.bc ? tx("Barkod {0}", [esc(f.bc)]) : null };
 }
 
 function myFoodsHTML(){
@@ -677,7 +677,7 @@ function addPanel(){
 }
 
 /* "Kendi besinin" formu; barkod akışı da kullanır (barcode.js). pre (hepsi isteğe bağlı):
-   n, p, c, f, alk, lif ile alanlar önceden dolar; notes [[html, uyarı mı]]; title ve saveLabel
+   n, p, c, f, alk, lif, kcal100 ile alanlar önceden dolar; notes [[html, uyarı mı]]; title ve saveLabel
    html'dir; bc barkod numarası, br marka, serving porsiyon gramı, src:"off";
    requireAll: üç makro da dolu olmalı (boş "bilinmiyor" demek, 0 yazılırsa 0'dır). */
 const FOOD_MACROS = ["p", "c", "f"];
@@ -710,6 +710,10 @@ function customFoodForm(pre){
     <div class="row">
       <div class="field"><label for="cf-l">${tx("Lif")}</label><input id="cf-l" type="number" inputmode="decimal" placeholder="g/100g" value="${val(pre.lif)}"></div>
       ${pre.alk != null && pre.alk !== 0 ? `<div class="field"><label for="cf-alk">${tx("Alkol")}</label><input id="cf-alk" type="number" inputmode="decimal" placeholder="g/100g" value="${val(pre.alk)}"></div>` : ""}
+    </div>
+    <div class="field"><label for="cf-kcal-label">${tx("Etiketteki kalori (100 g)")}</label>
+      <input id="cf-kcal-label" type="number" inputmode="numeric" placeholder="${tx("İsteğe bağlı")}" value="${val(pre.kcal100)}"></div>
+    <div class="row">
       <div class="metric-note" id="cf-kcal" style="align-self:center"></div>
     </div>
     <div class="metric-note cf-warn" id="cf-err" role="alert"></div>
@@ -730,14 +734,23 @@ function wireCustomForm(box, pre){
     if (input.validity.badInput) return NaN;
     return input.value === "" ? null : input.valueAsNumber;
   };
+  const readLabelKcal = () => {
+    const input = $("cf-kcal-label");
+    if (!input || input.validity.badInput || input.value === "") return null;
+    const n = input.valueAsNumber;
+    return Number.isFinite(n) && n >= 0 && n <= 950 ? n : NaN;
+  };
   const showKcal = () => {
+    const labelK = readLabelKcal();
+    if (Number.isNaN(labelK)) { $("cf-kcal").textContent = ""; return; }
+    if (labelK !== null) { $("cf-kcal").textContent = tx("{0} kcal / 100 g", [Math.round(labelK)]); return; }
     const values = Object.fromEntries([...FOOD_MACROS, "alk"].map(k => {
       const n = read(k);
       return [k, inRange(n, 0, 100) ? n : 0];
     }));
     $("cf-kcal").textContent = tx("≈ {0} kcal / 100 g", [Math.round(kcalFromMacros(values))]);
   };
-  const inputs = [$("cf-n"), ...FOOD_VALUES.map(field).filter(Boolean)];
+  const inputs = [$("cf-n"), $("cf-kcal-label"), ...FOOD_VALUES.map(field).filter(Boolean)];
   const clearError = () => {
     $("cf-err").textContent = "";
     inputs.forEach(el => el.removeAttribute("aria-invalid"));
@@ -747,8 +760,9 @@ function wireCustomForm(box, pre){
     el.oninput = () => { clearError(); showKcal(); };
   });
   showKcal();
+  /* Çağıranlar mesajı tx() ile çevirerek verir; fail yalnızca gösterir. */
   const fail = (message, fields) => {
-    $("cf-err").textContent = tx(message);
+    $("cf-err").textContent = message;
     fields.forEach(el => el.setAttribute("aria-invalid", "true"));
     fields[0]?.focus();
   };
@@ -757,20 +771,26 @@ function wireCustomForm(box, pre){
   $("cf-save").onclick = async () => {
     clearError();
     const n = $("cf-n").value.trim();
-    if (!n) return fail("Bir ad yaz.", [$("cf-n")]);
+    if (!n) return fail(tx("Bir ad yaz."), [$("cf-n")]);
     const values = Object.fromEntries(FOOD_VALUES.map(k => [k, read(k)]));
     const missing = FOOD_MACROS.filter(k => values[k] === null);
-    if (missing.length) return fail("Protein, karbonhidrat ve yağı 100 gram için gir.", missing.map(field));
+    if (missing.length) return fail(tx("Protein, karbonhidrat ve yağı 100 gram için gir."), missing.map(field));
     values.lif ??= 0;
     values.alk ??= 0;
     const problem = customFoodValueError(values);
-    if (problem) return fail(problem.message, problem.fields.map(field).filter(Boolean));
+    if (problem) return fail(tx(problem.message), problem.fields.map(field).filter(Boolean));
+    const labelK = readLabelKcal();
+    if (Number.isNaN(labelK))
+      return fail(tx("Etiket kalorisi 0 ile 950 arasında bir sayı olmalı."), [$("cf-kcal-label")]);
+    const kcalPatch = labelK === null ? {} : { kcal100: Math.round(labelK) };
     const { p, c, f, lif, alk } = values;
     /* Düzenleme: yalnızca ad ve değerler değişir; barkod, marka, porsiyon, kaynak ve anahtar kalır. */
     if (pre.edit){
       const rec = (state.customFoods || {})[pre.edit];
-      if (!rec) return fail("Bu besin artık listede yok.", []);
-      Object.assign(rec, { n: n.slice(0, 80), p, c, f, lif });
+      if (!rec) return fail(tx("Bu besin artık listede yok."), []);
+      Object.assign(rec, { n: n.slice(0, 80), p, c, f, lif, ...kcalPatch });
+      /* Etiket kalorisi alanı boşaltıldıysa kayıttaki eski değer kalmasın. */
+      if (labelK === null) delete rec.kcal100;
       if (field("alk")) rec.alk = alk;
       myFoodEdit = null;
       await saveState(state); render();
@@ -780,11 +800,13 @@ function wireCustomForm(box, pre){
     state.customFoods = state.customFoods || {};
     let key;
     if (pre.bc){
-      key = saveBarcodeFood(pre.bc, { n, p, c, f, alk, lif, br: pre.br, serving: pre.serving, src: pre.src });
+      /* Etiket kalorisi alanı boşaltıldıysa saveBarcodeFood eski kcal100'u silmeli: açıkça null gönder.
+         (Alan doluysa yuvarlanmış değer iletilir; edit yolu zaten labelK === null ik delete ediyor.) */
+      key = saveBarcodeFood(pre.bc, { n, p, c, f, alk, lif, br: pre.br, serving: pre.serving, src: pre.src, kcal100: labelK === null ? null : Math.round(labelK) });
     } else {
       key = "cf_" + Date.now();
       while (Object.hasOwn(state.customFoods, key)) key += "_";
-      state.customFoods[key] = { n, p, c, f, alk:0, lif, i: "grain" };
+      state.customFoods[key] = { n, p, c, f, alk:0, lif, i: "grain", ...kcalPatch };
     }
     logPick = key; logQuery = n;
     await saveState(state); render();

@@ -47,7 +47,7 @@ const offUrl = code => `${OFF_HOST}/api/v2/product/${normGtin(code)}.json?fields
    flags: { ml, fromServing, absurd, labelKcal, kcalMismatch }.
    Kurallar: değerler sayı, 0..100 olmalı ve p+c+f+alk en fazla 105; aksi halde o değer eksik sayılır.
    Yalnızca porsiyon başına verilmişse serving_quantity ile 100 g'a çevrilir. Enerji yalnızca
-   kJ ise 4,184'e bölünür; ortak 4-4-9-7 formülüyle hesaplanan kaloriyle etiket kalorisi %20'den
+   kJ ise 4,184'e bölünür; ortak 4-4-9-7 formülüyle hesaplanan kaloriyle etiket kalorisi %10'dan
    fazla (ve en az 10 kcal) ayrışırsa kcalMismatch. Ad ve marka metinleri < > ve denetim
    karakterlerinden arındırılır (ekran yine de kaçışlı basar; bu ikinci savunma hattı). */
 function offToFood(json, lang){
@@ -106,7 +106,7 @@ function offToFood(json, lang){
     f: f === null ? null : r1(f), alk: r1(alk), lif: r1(lif), serving };
   const calc = complete ? kcalFromMacros({ p, c, f, alk }) : null;
   const kcalMismatch = complete && label !== null
-    && Math.abs(calc - label) > 10 && Math.abs(calc - label) > 0.2 * Math.max(calc, label);
+    && Math.abs(calc - label) > 10 && Math.abs(calc - label) > 0.1 * Math.max(calc, label);
   return { status: complete ? "ok" : "partial", food,
     flags: { ml, fromServing: complete && fromServing, absurd, labelKcal: label === null ? null : Math.round(label), kcalMismatch } };
 }
@@ -139,12 +139,16 @@ function foodByBarcode(code){
   return null;
 }
 
-/* food: { n, p, c, f, alk?, lif?, br?, serving?, src? }. Aynı barkod aynı anahtara yazılır, kopya olmaz. */
+/* food: { n, p, c, f, alk?, lif?, br?, serving?, src?, kcal100? }. Aynı barkod aynı anahtara yazılır, kopya olmaz.
+   Güncellemede kcal100 verilmezse önceki etiket kalorisi korunur; açıkça silmek için null verilir. */
 function saveBarcodeFood(code, food){
   const bc = normGtin(code), key = "bc_" + bc;
+  const prev = state && state.customFoods && state.customFoods[key];
   const br = typeof food.br === "string" ? food.br.slice(0, 40) : "";
   const rec = { n: String(food.n || bc).slice(0, 80), p: food.p, c: food.c, f: food.f,
     alk: food.alk || 0, lif: food.lif || 0, i: "grain", bc, a: bc + (br ? " " + br : "") };
+  if (Number.isFinite(food.kcal100)) rec.kcal100 = Math.round(food.kcal100);
+  else if (food.kcal100 !== null && prev && Number.isFinite(prev.kcal100)) rec.kcal100 = prev.kcal100;
   if (br) rec.br = br;
   if (food.src === "off") rec.src = "off";
   if (food.serving > 0) rec.por = [{ n: tx("porsiyon"), g: Math.round(food.serving) }];
@@ -225,6 +229,7 @@ function bcForm(code, res){
   if (res.status === "ok" || res.status === "partial") notes.push([tx("Kaynak: Open Food Facts"), false]);
   const pre = { title: tx("Barkod {0}", [code]), notes, bc: code, n: food.n || "", p: food.p, c: food.c, f: food.f,
     alk: food.alk || 0, lif: food.lif, br: food.br, serving: food.serving,
+    kcal100: fl.labelKcal,
     src: res.status === "ok" || res.status === "partial" ? "off" : null,
     saveLabel: tx("Kaydet ve ekle"), requireAll: true };
   bcShow(customFoodForm(pre));

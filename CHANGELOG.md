@@ -3,6 +3,13 @@
 Sürüm numarası `starboard-site/js/storage.js` içindeki `APP_VERSION` değeridir ve Ayarlar'ın altında görünür.
 Biçim: ANA.ÖZELLİK.DÜZELTME. Veri biçimi değişirse ayrıca `SCHEMA` artırılır ve bir göç adımı eklenir.
 
+## 1.27.9 (yayınlanmadı)
+
+### Düzeltildi
+- Barkodla eklenen ürün ve kendi eklediğin besin artık etiketteki kaloriyi saklar; kalori her seferinde makrolardan yeniden hesaplanıp etiketten sapmaz. Kendi besin formuna isteğe bağlı "Etiketteki kalori (100 g)" alanı eklendi (düzenlerken boşaltırsan eski değer silinir; aynı barkod yeniden kaydedilince değer korunur).
+- Barkodda etiketle makro hesabı arasındaki fark uyarısı %20 yerine %10'dan başlar.
+- Besin formundaki hata mesajları İngilizce de çevriliyor.
+
 ## 1.27.8 (yayınlanmadı)
 
 ### Değişti
