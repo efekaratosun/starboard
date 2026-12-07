@@ -98,5 +98,9 @@ Object.assign(I18N.en, {
   "Etiketteki kalori (100 g)": "Calories on label (per 100 g)",
   "İsteğe bağlı": "Optional",
   "Etiket kalorisi 0 ile 950 arasında bir sayı olmalı.": "Label calories must be a number from 0 to 950.",
-  "{0} kcal / 100 g": "{0} kcal / 100 g"
+  "{0} kcal / 100 g": "{0} kcal / 100 g",
+  "Yağ yak + kas kazan": "Fat loss + muscle gain",
+  "Haftada 2 × 20 dk kardiyo ekle.": "Add 2 × 20 min of cardio a week.",
+  "hedefin {0} kcal üstündesin; açık kapandı, yağ yakımı yavaşlar": "{0} kcal over target; the deficit closed and fat loss slows",
+  "hedefin {0} kcal altındasın; açık büyüdü, kas kazanımı için proteini ve antrenmanı koru": "{0} kcal under target; the deficit grew, so keep protein and training up for muscle gain"
 });

@@ -255,6 +255,30 @@ test("program: antrenman planı seçilen gün sayısıyla uyumlu", () => {
   eq(training, [1, 2, 4, 5], "antrenman günleri");
   eq(training.length, plan.freq, "antrenman günü sayısı");
 });
+test("program: recomp hedefi hafif açık, yüksek protein ve güç öncelikli", () => {
+  const prof = profileOf({ height:183, bodyFat:29, activity:"light", goal:"recomp" });
+  const p = buildProgram(prof, 104, 0);
+  /* 104 kg, %29 yağ, light: Katch-McArdle bakım ~3046, hedef ~2741 kcal. */
+  eq([p.bmr, p.tdee], [1965, 3046], "recomp bazal ve bakım");
+  ok(Math.abs(p.kcal - 2740) <= 5, `recomp kalori ${p.kcal}`);
+  ok(Math.abs(p.kcal - Math.round(p.tdee * 0.90)) <= 1, "recomp TDEE'nin %10 altında");
+  ok(Math.abs(p.protein - 163) <= 2, `recomp protein ${p.protein}`);
+  eq(isGainGoal("recomp"), false, "recomp kalori fazlası hedefi değil");
+  /* Süre paneli yok: PACE kaydı ve süre hızı üretilmez. */
+  ok(!PACE.recomp, "recomp için PACE olmamalı");
+  eq(paceRate({ ...prof, targetWeight:90, paceWeeks:12, startWeight:104 }), null, "recomp süre hızı üretmez");
+  eq(trainingPlan(prof).cardio, "Haftada 2 × 20 dk kardiyo ekle.", "recomp kardiyo metni");
+  /* Program seçimi güç öncelikli ve en az 3 gün; gain gibi çalışır. */
+  const gym = defaultProgramId("gym", "sedentary", undefined, "recomp");
+  ok(STRENGTH_FIRST.has(gym) && PROGRAMS[gym].freq >= 3, "salonda güç programı: " + gym);
+  const home = defaultProgramId("home", "light", undefined, "recomp");
+  ok(STRENGTH_FIRST.has(home) && PROGRAMS[home].freq >= 3, "evde güç programı: " + home);
+  eq(defaultProgramId("gym", "sedentary", undefined, "maintain"),
+     defaultProgramId("gym", "sedentary", undefined, undefined), "diğer hedeflerin seçimi değişmedi");
+  /* Mevcut taban (koruma) değerleri aynı kalır. */
+  const base = buildProgram(profileOf({}), 82, 0);
+  eq([base.kcal, base.protein], [3039, 131], "koruma tabanı değişmedi");
+});
 
 /* ---- besin verisi ---- */
 test("besinler: her kaydın adı ve geçerli makroları var", () => {
@@ -5609,7 +5633,7 @@ test("hedefin: Yolculuk kartı yağ kaybı, kas kazanımı ve kilo almada açıl
     app.innerHTML = ""; app.style.display = "block";
     renderOnboarding();
     ok(!obList().some(s => s.id === "weight-plan"), "eski ayrı adım kalktı");
-    eq(app.querySelectorAll('.ocs[data-field="goal"] [data-oc]').length, 4, "dört hedef");
+    eq(app.querySelectorAll('.ocs[data-field="goal"] [data-oc]').length, 5, "beş hedef");
     ok(!document.getElementById("ob-planning") && document.querySelector(".ob-warn"), "tik yok, uyarı satırı var");
     const pane = document.getElementById("ob-pace"), r = document.getElementById("ob-pace-r");
     ok(pane && r && !r.disabled, "kart hemen açık");
