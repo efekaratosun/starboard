@@ -1357,6 +1357,21 @@ test("haftalık yenileme: hedeflenen hızdaysa kalori değişmez", async () => {
   const r = weeklyRefresh(s);
   eq([r.save, s.adjustment, s.lastRefreshAt], [true, 0, today()]);
 });
+test("haftalık yenileme: recomp hedefi hafif kilo kaybı ister; sabit kiloda kalori düşer, hızlı kayıpta artar", async () => {
+  eq(GOAL.recomp.range, [-0.50, -0.10], "recomp haftalık hız bandı [-%0,50, -%0,10]");
+  /* Kilo sabitse kalori kendiliğinden azalmalı. */
+  let s = await refreshSetup("recomp", 82, 82);
+  let r = weeklyRefresh(s);
+  eq([r.save, s.adjustment, s.lastRefreshAt], [true, -STEP, today()], "sabit kilo");
+  /* Bandın içindeki %0,3 kayıpta hedef değişmemeli. */
+  s = await refreshSetup("recomp", 82, +(82 * (1 - 0.003)).toFixed(3));
+  r = weeklyRefresh(s);
+  eq([r.save, s.adjustment], [true, 0], "%0,3 kayıp");
+  /* Bandın altına inen %0,8 kayıpta kalori artmalı. */
+  s = await refreshSetup("recomp", 82, +(82 * (1 - 0.008)).toFixed(3));
+  r = weeklyRefresh(s);
+  eq([r.save, s.adjustment], [true, STEP], "%0,8 kayıp");
+});
 test("haftalık yenileme: kilo almada yön tersine işler ve düzeltme sınırı aşılmaz", async () => {
   let s = await refreshSetup("gain", 70, 70);
   weeklyRefresh(s);

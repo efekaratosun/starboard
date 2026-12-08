@@ -14,7 +14,7 @@ const GOAL = {
   gain:{label:tx("Kas kazanımı"), m:1.12, protein:2.2, range:[0.15,0.50]},
   mass:{label:tx("Kilo alma"), m:1.15, protein:2.0, range:[0.30,0.80]},
   /* Recomp: hafif açıkta yağ yakarken protein yüksek tutulur; süre paneli yoktur. */
-  recomp:{label:tx("Yağ yak + kas kazan"), m:0.90, protein:2.2, range:[-0.30,0.30]}
+  recomp:{label:tx("Yağ yak + kas kazan"), m:0.90, protein:2.2, range:[-0.50,-0.10]}
 };
 /* Kas kazanımı ve kilo alma aynı yönde çalışır (kalori fazlası); farkları oran, protein ve güvenli haftalık hızdır. */
 const isGainGoal = g => g === "gain" || g === "mass";
