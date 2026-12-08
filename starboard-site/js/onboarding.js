@@ -180,7 +180,7 @@ const OB_MOVES = {
 function obArt(kind, k){
   let art;
   if (kind === "goal"){
-    const planet = { lose:[3,15,-25], maintain:[3.8,17,0], gain:[4.6,19,27], mass:[5.2,20,40] }[k];
+    const planet = { lose:[3,15,-25], maintain:[3.8,17,0], gain:[4.6,19,27], mass:[5.2,20,40], recomp:[5,18,33] }[k];
     const [size, x, angle] = planet;
     art = `<circle cx="12" cy="12" r="${size}"/><ellipse cx="12" cy="12" rx="10" ry="6" transform="rotate(${angle} 12 12)"/>
       <circle cx="${x}" cy="${k === "maintain" ? 17 : 6}" r="2" fill="currentColor"/>`;

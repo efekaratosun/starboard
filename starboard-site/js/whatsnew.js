@@ -7,6 +7,8 @@
    Yeni bir sürümde kullanıcının fark edeceği bir şey varsa buraya en üste eklenir;
    ayrıntılı liste CHANGELOG.md'dedir. Maddeler kısa tutulur. */
 const WHATS_NEW = [
+  { v:"1.28.0", items:[
+    tx("Yeni hedef: Yağ yak + kas kazan. Hafif kalori açığı, yüksek protein ve güç antrenmanı önceliği.")] },
   /* Aynı sürümün birden çok kaydı olabilir; gösterilirken tek başlık altında birleşir. */
   { v:"1.27.0", items:[
     tx("Düzen puanı ve Esneme payı ile kaçamak öğünü ya da kaçamak günü kazanabilirsin; Beslenme ekranından kullanırsın."),

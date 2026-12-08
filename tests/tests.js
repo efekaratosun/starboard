@@ -255,6 +255,73 @@ test("program: antrenman planı seçilen gün sayısıyla uyumlu", () => {
   eq(training, [1, 2, 4, 5], "antrenman günleri");
   eq(training.length, plan.freq, "antrenman günü sayısı");
 });
+test("program: recomp hedefi hafif açık, yüksek protein ve güç öncelikli", () => {
+  const prof = profileOf({ height:183, bodyFat:29, activity:"light", goal:"recomp" });
+  const p = buildProgram(prof, 104, 0);
+  /* 104 kg, %29 yağ, light: Katch-McArdle bakım ~3046, hedef ~2741 kcal. */
+  eq([p.bmr, p.tdee], [1965, 3046], "recomp bazal ve bakım");
+  ok(Math.abs(p.kcal - 2740) <= 5, `recomp kalori ${p.kcal}`);
+  ok(Math.abs(p.kcal - Math.round(p.tdee * 0.90)) <= 1, "recomp TDEE'nin %10 altında");
+  ok(Math.abs(p.protein - 163) <= 2, `recomp protein ${p.protein}`);
+  eq(isGainGoal("recomp"), false, "recomp kalori fazlası hedefi değil");
+  /* Süre paneli yok: PACE kaydı ve süre hızı üretilmez. */
+  ok(!PACE.recomp, "recomp için PACE olmamalı");
+  eq(paceRate({ ...prof, targetWeight:90, paceWeeks:12, startWeight:104 }), null, "recomp süre hızı üretmez");
+  eq(trainingPlan(prof).cardio, "Haftada 2 × 20 dk kardiyo ekle.", "recomp kardiyo metni");
+  /* Program seçimi güç öncelikli ve en az 3 gün; gain gibi çalışır. */
+  const gym = defaultProgramId("gym", "sedentary", undefined, "recomp");
+  ok(STRENGTH_FIRST.has(gym) && PROGRAMS[gym].freq >= 3, "salonda güç programı: " + gym);
+  const home = defaultProgramId("home", "light", undefined, "recomp");
+  ok(STRENGTH_FIRST.has(home) && PROGRAMS[home].freq >= 3, "evde güç programı: " + home);
+  eq(defaultProgramId("gym", "sedentary", undefined, "maintain"),
+     defaultProgramId("gym", "sedentary", undefined, undefined), "diğer hedeflerin seçimi değişmedi");
+  /* Mevcut taban (koruma) değerleri aynı kalır. */
+  const base = buildProgram(profileOf({}), 82, 0);
+  eq([base.kcal, base.protein], [3039, 131], "koruma tabanı değişmedi");
+});
+
+test("recomp: PACE kaydı yok, paceRate null döner (süre paneli yok)", () => {
+  ok(GOAL.recomp && typeof GOAL.recomp.label === "string", "recomp GOAL'da tanımlı");
+  ok(!("recomp" in PACE) && PACE.recomp === undefined, "PACE[recomp] olmamalı");
+  const prof = profileOf({ goal:"recomp", targetWeight:90, paceWeeks:12, startWeight:104 });
+  eq(paceRate(prof), null, "recomp profilinde süre hızı üretilmez");
+  eq(paceRate({ ...prof, paceWeeks:null }), null, "paceWeeks olsa bile recomp için null");
+});
+
+test("recomp: ayarlar ve kurulum hedef listesinde; Bugün recomp kalori bandı", async () => {
+  const label = GOAL.recomp.label;
+  const keys = Object.entries(GOAL).map(([k]) => k);
+  ok(keys.includes("recomp"), "Object.entries(GOAL) recomp içerir");
+
+  const prev = { state, ob, appHtml: app.innerHTML };
+  try {
+    state = await loadFixture();
+    state.profile.goal = "recomp";
+    const sel = settingsView();
+    ok(sel.includes(`value="recomp"`) && sel.includes(label), "ayarlarda recomp seçeneği ve etiket");
+
+    const step = OB_STEPS.find(s => s.id === "goal");
+    ob = { ...obDefaults(), goal:"recomp", weight:80, units:"metric" };
+    app.innerHTML = step.body();
+    const card = app.querySelector('[data-oc="recomp"]');
+    ok(card && card.textContent.includes(label), "kurulumda recomp kartı ve etiket");
+    app.innerHTML = obSummary();
+    ok(app.textContent.includes(label), "kurulum özetinde hedef etiketi");
+
+    const program = buildProgram(state.profile, 82, 0);
+    eq(kcalRange(program, state.profile).goal, "recomp", "Bugün kalori bandı recomp hedefini taşır");
+    const underRecomp = kcalBand(program).underMsg(program.kcal - 50);
+    ok(/proteini ve antrenmanı koru/.test(underRecomp), "Bugün recomp'e özgü kalori mesajı");
+    state.profile.goal = "maintain";
+    const programM = buildProgram(state.profile, 82, 0);
+    ok(underRecomp !== kcalBand(programM).underMsg(programM.kcal - 50),
+      "recomp mesajı koruma bandından ayrılır");
+  } finally {
+    state = prev.state; ob = prev.ob;
+    app.innerHTML = prev.appHtml;
+    app.replaceChildren();
+  }
+});
 
 /* ---- besin verisi ---- */
 test("besinler: her kaydın adı ve geçerli makroları var", () => {
@@ -727,27 +794,28 @@ test("yenilikler: görülmeyen sürümler gösterilir, bir kez görülünce bir 
   const after180 = unseenNews("1.8.0");
   eq(after180.map(n => n.v), [...new Set(WHATS_NEW.filter(n => !n.native && verCmp(n.v, "1.8.0") > 0).map(n => n.v))], "aynı sürümün kayıtları tek başlıkta birleşir");
   eq(after180.find(n => n.v === "1.9.0").items, v190.filter(n => !n.native).flatMap(n => n.items), "web'de yalnızca web maddeleri");
-  eq(APP_VERSION, "1.27.9");
-  eq(unseenNews("1.9.1").map(n => n.v), ["1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0"], "1.10.0 - 1.24.0 web maddeleri görünür");
-  eq(unseenNews("1.12.0").map(n => n.v), ["1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0"], "1.13.0 maddeleri tek başlıkta birleşir");
-  eq(unseenNews("1.12.0")[16].items.length, 2, "1.13.0: halkalar ve şerit");
-  eq(unseenNews("1.13.0").map(n => n.v), ["1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0"], "1.13.0'ı görmüş kullanıcıya 1.18.0, 1.17.0, 1.16.0, 1.15.0 ve 1.14.0");
-  eq(unseenNews("1.13.0")[0].items.length, 2, "1.27.0: iki kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[1].items.length, 2, "1.26.1: iki kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[2].items.length, 2, "1.26.0: iki kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[3].items.length, 2, "1.25.0: iki kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[4].items.length, 1, "1.24.1: tek kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[5].items.length, 2, "1.24.0: iki kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[6].items.length, 3, "1.23.0: üç kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[7].items.length, 2, "1.22.0: iki kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[8].items.length, 3, "1.21.0: üç kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[9].items.length, 2, "1.20.0: iki kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[10].items.length, 3, "1.19.0: üç kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[11].items.length, 3, "1.18.0: üç kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[12].items.length, 6, "1.17.0: altı kısa kullanıcı maddesi");
-  eq(unseenNews("1.13.0")[13].items.length, 8, "1.16.0: sekiz kısa kullanıcı maddesi");
-  eq(unseenNews("1.14.0").map(n => n.v), ["1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0"], "1.14.0'ı görmüş kullanıcıya 1.18.0, 1.17.0, 1.16.0 ve 1.15.0");
-  eq(unseenNews("1.15.0").map(n => n.v), ["1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0"], "1.15.0'ı görmüş kullanıcıya 1.18.0, 1.17.0 ve 1.16.0");
+  eq(APP_VERSION, "1.28.0");
+  eq(unseenNews("1.9.1").map(n => n.v), ["1.28.0", "1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0"], "1.10.0 - 1.24.0 web maddeleri görünür");
+  eq(unseenNews("1.12.0").map(n => n.v), ["1.28.0", "1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0"], "1.13.0 maddeleri tek başlıkta birleşir");
+  eq(unseenNews("1.12.0")[17].items.length, 2, "1.13.0: halkalar ve şerit");
+  eq(unseenNews("1.13.0").map(n => n.v), ["1.28.0", "1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0"], "1.13.0'ı görmüş kullanıcıya 1.18.0, 1.17.0, 1.16.0, 1.15.0 ve 1.14.0");
+  eq(unseenNews("1.13.0")[0].items.length, 1, "1.28.0: tek kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[1].items.length, 2, "1.27.0: iki kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[2].items.length, 2, "1.26.1: iki kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[3].items.length, 2, "1.26.0: iki kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[4].items.length, 2, "1.25.0: iki kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[5].items.length, 1, "1.24.1: tek kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[6].items.length, 2, "1.24.0: iki kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[7].items.length, 3, "1.23.0: üç kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[8].items.length, 2, "1.22.0: iki kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[9].items.length, 3, "1.21.0: üç kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[10].items.length, 2, "1.20.0: iki kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[11].items.length, 3, "1.19.0: üç kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[12].items.length, 3, "1.18.0: üç kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[13].items.length, 6, "1.17.0: altı kısa kullanıcı maddesi");
+  eq(unseenNews("1.13.0")[14].items.length, 8, "1.16.0: sekiz kısa kullanıcı maddesi");
+  eq(unseenNews("1.14.0").map(n => n.v), ["1.28.0", "1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0"], "1.14.0'ı görmüş kullanıcıya 1.18.0, 1.17.0, 1.16.0 ve 1.15.0");
+  eq(unseenNews("1.15.0").map(n => n.v), ["1.28.0", "1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0"], "1.15.0'ı görmüş kullanıcıya 1.18.0, 1.17.0 ve 1.16.0");
   ok(verCmp(WHATS_NEW[0].v, APP_VERSION) <= 0, "yenilik listesi uygulamadan ileride");
   eq(verCmp("1.10.0", "1.9.2") > 0, true);
   /* native: true maddeler yalnızca iPhone uygulamasında gösterilir; testler web'de çalışır. */
@@ -3161,7 +3229,7 @@ test("kolay ekleme: erişilebilirlik (etiketler, adlı düğmeler, toast'ta dü�
 });
 
 test("kolay ekleme: yenilik maddesi, sürüm ve İngilizcesi", () => {
-  eq(APP_VERSION, "1.27.9");
+  eq(APP_VERSION, "1.28.0");
   for (const v of ["1.9.1", "1.10.0", "1.11.0", "1.12.0", "1.14.0"]) {
     const n = WHATS_NEW.find(x => x.v === v);
     ok(n && !n.native && n.items.length === 1, v + " için web'de görünen kısa madde");
@@ -5609,7 +5677,7 @@ test("hedefin: Yolculuk kartı yağ kaybı, kas kazanımı ve kilo almada açıl
     app.innerHTML = ""; app.style.display = "block";
     renderOnboarding();
     ok(!obList().some(s => s.id === "weight-plan"), "eski ayrı adım kalktı");
-    eq(app.querySelectorAll('.ocs[data-field="goal"] [data-oc]').length, 4, "dört hedef");
+    eq(app.querySelectorAll('.ocs[data-field="goal"] [data-oc]').length, 5, "beş hedef");
     ok(!document.getElementById("ob-planning") && document.querySelector(".ob-warn"), "tik yok, uyarı satırı var");
     const pane = document.getElementById("ob-pace"), r = document.getElementById("ob-pace-r");
     ok(pane && r && !r.disabled, "kart hemen açık");

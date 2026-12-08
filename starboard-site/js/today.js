@@ -348,6 +348,11 @@ function kcalBand(program){
     okMsg: v => tx("fazlalığın {0} kcal", [(v - T)]),
     overMsg: v => tx("fazlalık {0} kcal; bu kadarı kas yerine çoğunlukla yağ olarak depolanır", [(v - T)]),
     underMsg: v => v < T ? tx("bakım kalorinin altındasın, kas kazanımı için fazlalık gerekli") : tx("fazlalık kas kazanımı için yetersiz kaldı") };
+  /* Recomp: hedef hafif açıkta; üst ve alt sapmada ton farklıdır. */
+  if (R.goal === "recomp") return { ...R,
+    okMsg: v => Math.abs(v - G) < 20 ? tx("tam hedefte") : v > G ? tx("hedefin {0} kcal üstü, tolerans içinde", [(v - G)]) : tx("hedefin {0} kcal altı, tolerans içinde", [(G - v)]),
+    overMsg: v => tx("hedefin {0} kcal üstündesin; açık kapandı, yağ yakımı yavaşlar", [(v - G)]),
+    underMsg: v => tx("hedefin {0} kcal altındasın; açık büyüdü, kas kazanımı için proteini ve antrenmanı koru", [(G - v)]) };
   return { ...R,
     okMsg: v => Math.abs(v - G) < 20 ? tx("tam hedefte") : v > G ? tx("hedefin {0} kcal üstü, tolerans içinde", [(v - G)]) : tx("hedefin {0} kcal altı, tolerans içinde", [(G - v)]),
     overMsg: v => tx("hedefin {0} kcal üstündesin, uzun sürerse kilo artışı olur", [(v - G)]),

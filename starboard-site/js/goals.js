@@ -33,6 +33,7 @@ function weighDue(days, key){
    kadında en az 1200 kcal), hedefin 500 kcal altı ve bakımın 1000 kcal
    altı (NICE'ın denetimsiz önerdiği en büyük açık).
    Koruma: hedefin ±%10'u. Kas kazanımı: bakımın %5-20 üstü (Iraki ve ark. 2019).
+   Recomp: hedefin hafif açığında kalır; bant hedefin ±%10'u.
    Dönen: { goal, G: hedef, T: bakım, lo, hi } */
 function kcalRange(program, profile){
   const T = program.tdee, G = program.kcal, goal = profile.goal;
@@ -41,6 +42,7 @@ function kcalRange(program, profile){
     return { goal, G, T, lo: Math.round(Math.max(floor, G - 500, T - 1000)), hi: Math.round(G * 1.05) };
   }
   if (isGainGoal(goal)) return { goal, G, T, lo: Math.round(T * 1.05), hi: Math.round(T * 1.20) };
+  if (goal === "recomp") return { goal, G, T, lo: Math.round(G * 0.90), hi: Math.round(G * 1.10) };
   return { goal: "maintain", G, T, lo: Math.round(G * 0.9), hi: Math.round(G * 1.1) };
 }
 

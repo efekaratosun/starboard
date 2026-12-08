@@ -12,10 +12,14 @@ const GOAL = {
   lose:{label:tx("Yağ kaybı"), m:0.82, protein:2.4, range:[-1.00,-0.35]},
   maintain:{label:tx("Koruma"), m:1.00, protein:2.0, range:[-0.30,0.30]},
   gain:{label:tx("Kas kazanımı"), m:1.12, protein:2.2, range:[0.15,0.50]},
-  mass:{label:tx("Kilo alma"), m:1.15, protein:2.0, range:[0.30,0.80]}
+  mass:{label:tx("Kilo alma"), m:1.15, protein:2.0, range:[0.30,0.80]},
+  /* Recomp: hafif açıkta yağ yakarken protein yüksek tutulur; süre paneli yoktur. */
+  recomp:{label:tx("Yağ yak + kas kazan"), m:0.90, protein:2.2, range:[-0.30,0.30]}
 };
 /* Kas kazanımı ve kilo alma aynı yönde çalışır (kalori fazlası); farkları oran, protein ve güvenli haftalık hızdır. */
 const isGainGoal = g => g === "gain" || g === "mass";
+/* Recomp ayrı bir hedeftir (fazla değil, hafif açık) ama program seçiminde güç önceliği gain gibi uygulanır. */
+const isStrengthGoal = g => isGainGoal(g) || g === "recomp";
 
 /* Doğum tarihi yerel takvim günü olarak saklanır. Eski profillerde kayıtlı yaş kullanılır. */
 function birthDateFromParts(year, month, day){
@@ -170,7 +174,8 @@ function wireAvatar(idp, onPick, root){
   });
 }
 
-/* Süre paneli: yön (dir: -1 verme, +1 alma) ve güvenli haftalık hız aralığı (kg/hafta); lim = kaydırıcının uç hızları. */
+/* Süre paneli: yön (dir: -1 verme, +1 alma) ve güvenli haftalık hız aralığı (kg/hafta); lim = kaydırıcının uç hızları.
+   Recomp bilinçli olarak yoktur: hedefi sabit hafif açıkla çalışır, süre seçilmez. */
 const PACE = {
   lose:{ dir:-1, safe:[0.25, 0.50], lim:[0.75, 0.15] },
   gain:{ dir: 1, safe:[0.15, 0.35], lim:[0.50, 0.10] },
@@ -375,18 +380,18 @@ function sessionIcon(title, venue){
 }
 
 /* Varsayılan program: kategori içinde aktivite seviyesine en yakın gün sayısı. */
-/* Kas kazanımı ve kilo almada güç programları öne alınır, haftada en az 3 gün. */
+/* Kas kazanımı, kilo alma ve recomp hedeflerinde güç programları öne alınır, haftada en az 3 gün. */
 const STRENGTH_FIRST = new Set(["gym_sl3", "gym_ul4", "gym_531", "gym_ppl5", "home_pack3", "home_bw3", "cal_basic3", "cal_ppl4", "kb_simple3"]);
 function defaultProgramId(venue, activity, days, goal){
   /* Gün seçtiyse program frekansı oradan; yoksa aktivite seviyesinden tahmin. */
   let want = Array.isArray(days) ? days.length
            : (activity === "sedentary" || activity === "light") ? 3
            : activity === "moderate" ? 4 : 5;
-  const gain = isGainGoal(goal);
-  if (gain) want = Math.max(want, 3);
+  const strength = isStrengthGoal(goal);
+  if (strength) want = Math.max(want, 3);
   const inVenue = Object.entries(PROGRAMS).filter(([,p]) => p.venue === venue);
   if (!inVenue.length) return "gym_ul4";
-  const rank = id => gain && !STRENGTH_FIRST.has(id) ? 1 : 0;
+  const rank = id => strength && !STRENGTH_FIRST.has(id) ? 1 : 0;
   inVenue.sort((a,b) => rank(a[0]) - rank(b[0]) || Math.abs(a[1].freq - want) - Math.abs(b[1].freq - want));
   return inVenue[0][0];
 }
@@ -410,7 +415,8 @@ function trainingPlan(profile){
   const cardio = { lose:tx("Haftada 3 × 30 dk tempolu kardiyo, antrenman sonrası."),
                    maintain:tx("Haftada 2 × 25 dk hafif kardiyo yeterli."),
                    gain:tx("Kardiyoyu haftada 2 × 20 dk ile sınırla."),
-                   mass:tx("Kardiyoyu haftada 2 × 20 dk ile sınırla.") }[goal];
+                   mass:tx("Kardiyoyu haftada 2 × 20 dk ile sınırla."),
+                   recomp:tx("Haftada 2 × 20 dk kardiyo ekle.") }[goal];
 
   /* Kullanıcının kendi yazdığı program: hareketler hazır programlarla aynı
      biçime ("Ad 3×10") çevrilir, böylece kayıt ve antrenman modu aynen çalışır. */

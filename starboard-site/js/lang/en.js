@@ -309,6 +309,7 @@ window.STARBOARD_EN = {
   "Tamamlanan": "Completed",
   "SONRA": "LATER",
   "SIRADAKİ": "NEXT UP",
+  "Yeni hedef: Yağ yak + kas kazan. Hafif kalori açığı, yüksek protein ve güç antrenmanı önceliği.": "New goal: Fat loss + muscle gain. A small calorie deficit, high protein and strength training first.",
   "Yeni hedef: Kilo alma. Hedef kilonu ve kaç haftada varacağını seçiyorsun; kalorin, proteinin ve antrenman önerin buna göre ayarlanıyor.": "New goal: Gain weight. Pick your target weight and how many weeks to get there; your calories, protein and training suggestion adjust to it.",
   "Hedefin ekranında hedef kilo ve süre tek kartta; süre kaydırıcısı artık yağ kaybı, kas kazanımı ve kilo almada çalışıyor. Sağlık tiki kalktı.": "On the Goal screen target weight and timeframe share one card; the timeframe slider now works for fat loss, muscle gain and weight gain. The health checkbox is gone.",
   "Ben ekranındaki hedefe yolculuk, planladığın hıza göre önde mi geride mi olduğunu söylüyor.": "The journey to your goal on the Me screen now tells you whether you are ahead of or behind your planned pace.",
