@@ -3,6 +3,11 @@
 Sürüm numarası `starboard-site/js/storage.js` içindeki `APP_VERSION` değeridir ve Ayarlar'ın altında görünür.
 Biçim: ANA.ÖZELLİK.DÜZELTME. Veri biçimi değişirse ayrıca `SCHEMA` artırılır ve bir göç adımı eklenir.
 
+## 1.28.0 (yayınlanmadı)
+
+### Eklendi
+- Yeni hedef: Yağ yak + kas kazan. Kalori bakımın %10 altında, protein yağsız kütle başına 2,2 g, kardiyo haftada 2 × 20 dk, güç programı öncelikli.
+
 ## 1.27.9 (yayınlanmadı)
 
 ### Düzeltildi
