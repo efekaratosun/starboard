@@ -3,6 +3,11 @@
 Sürüm numarası `starboard-site/js/storage.js` içindeki `APP_VERSION` değeridir ve Ayarlar'ın altında görünür.
 Biçim: ANA.ÖZELLİK.DÜZELTME. Veri biçimi değişirse ayrıca `SCHEMA` artırılır ve bir göç adımı eklenir.
 
+## 1.28.1 (yayınlanmadı)
+
+### Düzeltildi
+- "Yağ yak + kas kazan" hedefinde haftalık kilo aralığı artık hafif kayıp bekliyor (haftada %0,1 ile %0,5). Kilo sabit kalırsa kalori hedefi azalır, kayıp çok hızlıysa artar.
+
 ## 1.28.0 (yayınlanmadı)
 
 ### Eklendi

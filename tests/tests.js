@@ -794,7 +794,7 @@ test("yenilikler: görülmeyen sürümler gösterilir, bir kez görülünce bir 
   const after180 = unseenNews("1.8.0");
   eq(after180.map(n => n.v), [...new Set(WHATS_NEW.filter(n => !n.native && verCmp(n.v, "1.8.0") > 0).map(n => n.v))], "aynı sürümün kayıtları tek başlıkta birleşir");
   eq(after180.find(n => n.v === "1.9.0").items, v190.filter(n => !n.native).flatMap(n => n.items), "web'de yalnızca web maddeleri");
-  eq(APP_VERSION, "1.28.0");
+  eq(APP_VERSION, "1.28.1");
   eq(unseenNews("1.9.1").map(n => n.v), ["1.28.0", "1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0"], "1.10.0 - 1.24.0 web maddeleri görünür");
   eq(unseenNews("1.12.0").map(n => n.v), ["1.28.0", "1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0"], "1.13.0 maddeleri tek başlıkta birleşir");
   eq(unseenNews("1.12.0")[17].items.length, 2, "1.13.0: halkalar ve şerit");
@@ -1356,6 +1356,21 @@ test("haftalık yenileme: hedeflenen hızdaysa kalori değişmez", async () => {
   const s = await refreshSetup("lose", 82, +(82 * (1 + (lo + hi) / 200)).toFixed(3));
   const r = weeklyRefresh(s);
   eq([r.save, s.adjustment, s.lastRefreshAt], [true, 0, today()]);
+});
+test("haftalık yenileme: recomp hedefi hafif kilo kaybı ister; sabit kiloda kalori düşer, hızlı kayıpta artar", async () => {
+  eq(GOAL.recomp.range, [-0.50, -0.10], "recomp haftalık hız bandı [-%0,50, -%0,10]");
+  /* Kilo sabitse kalori kendiliğinden azalmalı. */
+  let s = await refreshSetup("recomp", 82, 82);
+  let r = weeklyRefresh(s);
+  eq([r.save, s.adjustment, s.lastRefreshAt], [true, -STEP, today()], "sabit kilo");
+  /* Bandın içindeki %0,3 kayıpta hedef değişmemeli. */
+  s = await refreshSetup("recomp", 82, +(82 * (1 - 0.003)).toFixed(3));
+  r = weeklyRefresh(s);
+  eq([r.save, s.adjustment], [true, 0], "%0,3 kayıp");
+  /* Bandın altına inen %0,8 kayıpta kalori artmalı. */
+  s = await refreshSetup("recomp", 82, +(82 * (1 - 0.008)).toFixed(3));
+  r = weeklyRefresh(s);
+  eq([r.save, s.adjustment], [true, STEP], "%0,8 kayıp");
 });
 test("haftalık yenileme: kilo almada yön tersine işler ve düzeltme sınırı aşılmaz", async () => {
   let s = await refreshSetup("gain", 70, 70);
@@ -3229,7 +3244,7 @@ test("kolay ekleme: erişilebilirlik (etiketler, adlı düğmeler, toast'ta dü�
 });
 
 test("kolay ekleme: yenilik maddesi, sürüm ve İngilizcesi", () => {
-  eq(APP_VERSION, "1.28.0");
+  eq(APP_VERSION, "1.28.1");
   for (const v of ["1.9.1", "1.10.0", "1.11.0", "1.12.0", "1.14.0"]) {
     const n = WHATS_NEW.find(x => x.v === v);
     ok(n && !n.native && n.items.length === 1, v + " için web'de görünen kısa madde");
