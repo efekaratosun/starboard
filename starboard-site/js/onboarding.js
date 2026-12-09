@@ -1012,6 +1012,9 @@ function wireOb(st){
   });
 }
 
+/* İlk girişte seçilen kişisel hedefler rutin olarak kaydedilir; kimlik aynı anda üretilse de ayrıdır. */
+const obRoutine = title => ({ id:newId(), title, days:[1,2,3,4,5,6,7] });
+
 async function obFinish(){
   const profile = obProfile();
   const reminders = ob.remind === "on" ? { water:true, train:true, sleep:true, birthday:true } : {};
@@ -1022,7 +1025,7 @@ async function obFinish(){
   state = { v:SCHEMA, starred:1, profile, adjustment:0, lastRefreshAt:null, days:{}, seenVersion:APP_VERSION };
   state.mealPrefs = { exclude:ob.exclude.slice(), useMine:false, fixed:{}, diet:ob.diet, cuisine:ob.cuisine, meals:mealsFromPreset(ob.mealSet) };
   state.routines = [ob.sleepGoal && tx("Daha düzenli yatmak"), ob.waterGoal && tx("Daha düzenli su içmek"), ob.customGoal]
-    .filter(Boolean).map(title => ({ id:Date.now() + Math.random(), title, days:[1,2,3,4,5,6,7] }));
+    .filter(Boolean).map(obRoutine);
 
   state.days[today()] = { weight: ob.weight, tasks:[] };
   ensureToday();

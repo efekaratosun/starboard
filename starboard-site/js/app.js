@@ -189,7 +189,7 @@ function ensureToday(){
   /* Tekrar eden görevler programdan bağımsız; her gün ayrıca kontrol edilir. */
   for (const r of routinesForDay(t))
     if (!entry.tasks.some(x => x.rt && x.title === r.title))
-      entry.tasks.push({ id: Date.now()+Math.random(), title:r.title, done:false, suggested:false, rt:true });
+      entry.tasks.push({ id: newId(), title:r.title, done:false, suggested:false, rt:true });
   syncOptional(entry, t);
 }
 

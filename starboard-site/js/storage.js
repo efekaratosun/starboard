@@ -10,6 +10,16 @@ const KEY = "starboard-state";
 const OLD_KEYS = ["saglik-takip-v1"];
 let loadedFromOldKey = false;
 
+/* Yeni kayıt kimliği: aynı milisaniyede üretilse bile her çağrıda artan tamsayı.
+   Eski kayıtlardaki ondalık kimlikler okunmaya devam eder; yalnızca yeni üretim değişir. */
+let sonId = 0;
+function newId(){
+  let t = Date.now();
+  if (t <= sonId) t = sonId + 1;
+  sonId = t;
+  return t;
+}
+
 async function readKey(k){
   if (window.storage) {
     try { const r = await window.storage.get(k); if (r && r.value) return JSON.parse(r.value); }

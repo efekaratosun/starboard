@@ -50,6 +50,28 @@ test("tarih: bugünün anahtarı YYYY-AA-GG biçiminde", () => {
   ok(/^\d{4}-\d{2}-\d{2}$/.test(today()), "biçim tutmuyor: " + today());
 });
 
+/* ---- kayıt kimliği ---- */
+test("kimlik: newId aynı milisaniyede 1000 çağrıda benzersiz, artan ve tamsayı üretir", () => {
+  const realNow = Date.now;
+  try {
+    Date.now = () => 1765000000000;
+    const ids = Array.from({ length: 1000 }, newId);
+    ok(ids.every(Number.isInteger), "kimlikler tamsayı olmalı");
+    ok(ids.every((id, i) => i === 0 || id > ids[i - 1]), "kimlikler artmalı");
+    eq(new Set(ids).size, ids.length, "kimlikler benzersiz olmalı");
+  } finally { Date.now = realNow; }
+});
+test("ilk giriş: aynı anda üretilen rutin kimlikleri benzersiz ve artan", () => {
+  const realNow = Date.now;
+  try {
+    Date.now = () => 1765000000000;
+    const routines = ["Daha düzenli yatmak", "Daha düzenli su içmek", "Kendi hedefim"].map(obRoutine);
+    eq(routines.length, 3);
+    eq(new Set(routines.map(r => r.id)).size, routines.length, "rutin kimlikleri ayrı");
+    ok(routines.every((r, i) => i === 0 || r.id > routines[i - 1].id), "rutin kimlikleri artmalı");
+  } finally { Date.now = realNow; }
+});
+
 /* ---- ödül öğünü (cheat.js) ---- */
 test("cheat: 04:00 gün sınırı ve takma adlar", () => {
   eq(dayKey4(new Date("2026-06-15T03:30:00")), "2026-06-14");

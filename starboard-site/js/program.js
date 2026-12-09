@@ -473,7 +473,7 @@ function suggestedTitles(program, key){
 }
 /* Kaydedilecek öneri görevi: türü baştan damgalanır. */
 const suggestedTask = title => {
-  const t = { id: Date.now()+Math.random(), title, done:false, suggested:true };
+  const t = { id: newId(), title, done:false, suggested:true };
   const kind = taskKind(t);
   if (kind) t.kind = kind;
   return t;
