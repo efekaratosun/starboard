@@ -4175,6 +4175,39 @@ test("antrenman: program kapalıyken de tek kart ve küçük serbest antrenman b
   } finally { trainReset(); }
 });
 
+test("program: güç hedefinde Ayarlar ve antrenman ekranı da güç programı seçer", async () => {
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  const strong = (msg) => ok(STRENGTH_FIRST.has(state.profile.programId), msg + ": " + state.profile.programId);
+  try {
+    await trainFx(true);
+    /* Hedef verilmezse evde 4 gün HIIT devresine düşer; recomp'ta güç programı kalmalı. */
+    eq(defaultProgramId("home", "moderate", [1, 3, 5, 7]), "home_hiit4", "hedefsiz seçim");
+    state.profile.goal = "recomp"; state.profile.venue = "home";
+    state.profile.programId = "home_bw3"; state.profile.days = [1, 3, 5]; calcReset();
+    /* Ayarlar: gün eklenince program frekansı değişir */
+    tab = "settings"; meTab = "set"; render();
+    app.querySelector('[data-sday="7"]').click(); await tick();
+    eq(state.profile.days, [1, 3, 5, 7]);
+    strong("Ayarlar'da gün değişince");
+    /* Ayarlar: program yeniden açılınca */
+    state.profile.noPlan = true; state.profile.programId = "home_hiit4"; render();
+    app.querySelector('[data-splan="on"]').click(); await tick();
+    strong("Ayarlar'da program açılınca");
+    /* Antrenman: program kapalıyken açılınca */
+    state.profile.noPlan = true; state.profile.programId = "home_hiit4"; calcReset();
+    tab = "plan"; planTab = "today"; render();
+    app.querySelector("#plan-on").click(); await tick();
+    strong("antrenman ekranında program açılınca");
+    /* Antrenman: tür değişince */
+    state.profile.venue = "gym"; state.profile.programId = "gym_ppl5"; calcReset();
+    planTab = "program"; render();
+    const pick = app.querySelector("#venue-pick");
+    pick.value = "home"; pick.dispatchEvent(new Event("change")); await tick();
+    eq(state.profile.venue, "home");
+    strong("tür değişince");
+  } finally { trainReset(); meTab = "body"; }
+});
+
 test("rekorlar: panosu Ben › Grafikler'de; yeni rekor kutlaması sürer", async () => {
   try {
     await trainFx(true);
