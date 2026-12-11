@@ -185,7 +185,7 @@ function render(){
       if (!state.profile.days || !state.profile.days.length)
         state.profile.days = OB_DEFAULT_DAYS(state.profile.activity);
       state.profile.programId = defaultProgramId(state.profile.venue || "gym",
-        state.profile.activity, state.profile.days);
+        state.profile.activity, state.profile.days, state.profile.goal);
       await saveState(state); render(); window.scrollTo(0,0);
       toast(tx("Program kuruldu. Günleri Ayarlar'dan değiştirebilirsin."));
     };
@@ -200,7 +200,7 @@ function render(){
     const pick = document.getElementById("venue-pick");
     if (pick) pick.onchange = async () => {
       state.profile.venue = pick.value;
-      state.profile.programId = defaultProgramId(pick.value, state.profile.activity, state.profile.days);
+      state.profile.programId = defaultProgramId(pick.value, state.profile.activity, state.profile.days, state.profile.goal);
       await saveState(state); render();
     };
     app.querySelectorAll("[data-prog]").forEach(b => b.onclick = async () => {

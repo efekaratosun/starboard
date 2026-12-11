@@ -794,7 +794,7 @@ test("yenilikler: görülmeyen sürümler gösterilir, bir kez görülünce bir 
   const after180 = unseenNews("1.8.0");
   eq(after180.map(n => n.v), [...new Set(WHATS_NEW.filter(n => !n.native && verCmp(n.v, "1.8.0") > 0).map(n => n.v))], "aynı sürümün kayıtları tek başlıkta birleşir");
   eq(after180.find(n => n.v === "1.9.0").items, v190.filter(n => !n.native).flatMap(n => n.items), "web'de yalnızca web maddeleri");
-  eq(APP_VERSION, "1.28.1");
+  eq(APP_VERSION, "1.28.2");
   eq(unseenNews("1.9.1").map(n => n.v), ["1.28.0", "1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0"], "1.10.0 - 1.24.0 web maddeleri görünür");
   eq(unseenNews("1.12.0").map(n => n.v), ["1.28.0", "1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0"], "1.13.0 maddeleri tek başlıkta birleşir");
   eq(unseenNews("1.12.0")[17].items.length, 2, "1.13.0: halkalar ve şerit");
@@ -3244,7 +3244,7 @@ test("kolay ekleme: erişilebilirlik (etiketler, adlı düğmeler, toast'ta dü�
 });
 
 test("kolay ekleme: yenilik maddesi, sürüm ve İngilizcesi", () => {
-  eq(APP_VERSION, "1.28.1");
+  eq(APP_VERSION, "1.28.2");
   for (const v of ["1.9.1", "1.10.0", "1.11.0", "1.12.0", "1.14.0"]) {
     const n = WHATS_NEW.find(x => x.v === v);
     ok(n && !n.native && n.items.length === 1, v + " için web'de görünen kısa madde");
@@ -4173,6 +4173,39 @@ test("antrenman: program kapalıyken de tek kart ve küçük serbest antrenman b
     planTab = "how"; render();
     ok(app.querySelector("#how-q"), "kapalıyken de rehber aranabilir");
   } finally { trainReset(); }
+});
+
+test("program: güç hedefinde Ayarlar ve antrenman ekranı da güç programı seçer", async () => {
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  const strong = (msg) => ok(STRENGTH_FIRST.has(state.profile.programId), msg + ": " + state.profile.programId);
+  try {
+    await trainFx(true);
+    /* Hedef verilmezse evde 4 gün HIIT devresine düşer; recomp'ta güç programı kalmalı. */
+    eq(defaultProgramId("home", "moderate", [1, 3, 5, 7]), "home_hiit4", "hedefsiz seçim");
+    state.profile.goal = "recomp"; state.profile.venue = "home";
+    state.profile.programId = "home_bw3"; state.profile.days = [1, 3, 5]; calcReset();
+    /* Ayarlar: gün eklenince program frekansı değişir */
+    tab = "settings"; meTab = "set"; render();
+    app.querySelector('[data-sday="7"]').click(); await tick();
+    eq(state.profile.days, [1, 3, 5, 7]);
+    strong("Ayarlar'da gün değişince");
+    /* Ayarlar: program yeniden açılınca */
+    state.profile.noPlan = true; state.profile.programId = "home_hiit4"; render();
+    app.querySelector('[data-splan="on"]').click(); await tick();
+    strong("Ayarlar'da program açılınca");
+    /* Antrenman: program kapalıyken açılınca */
+    state.profile.noPlan = true; state.profile.programId = "home_hiit4"; calcReset();
+    tab = "plan"; planTab = "today"; render();
+    app.querySelector("#plan-on").click(); await tick();
+    strong("antrenman ekranında program açılınca");
+    /* Antrenman: tür değişince */
+    state.profile.venue = "gym"; state.profile.programId = "gym_ppl5"; calcReset();
+    planTab = "program"; render();
+    const pick = app.querySelector("#venue-pick");
+    pick.value = "home"; pick.dispatchEvent(new Event("change")); await tick();
+    eq(state.profile.venue, "home");
+    strong("tür değişince");
+  } finally { trainReset(); meTab = "body"; }
 });
 
 test("rekorlar: panosu Ben › Grafikler'de; yeni rekor kutlaması sürer", async () => {

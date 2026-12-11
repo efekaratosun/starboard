@@ -210,7 +210,7 @@ function wireSettings(){
       if (!Array.isArray(state.profile.days))
         state.profile.days = OB_DEFAULT_DAYS(state.profile.activity);
       state.profile.programId = defaultProgramId(state.profile.venue || "gym",
-        state.profile.activity, state.profile.days);
+        state.profile.activity, state.profile.days, state.profile.goal);
     }
     await saveState(state); render();
   });
@@ -229,7 +229,7 @@ function wireSettings(){
     p2.days.sort((a, b2) => a - b2);
     /* Gün sayısı değiştiyse aynı ortamda uygun frekanslı programa geç. */
     const cur = PROGRAMS[p2.programId];
-    if (p2.programId !== "custom" && (!cur || cur.freq !== p2.days.length)) p2.programId = defaultProgramId(p2.venue, p2.activity, p2.days);
+    if (p2.programId !== "custom" && (!cur || cur.freq !== p2.days.length)) p2.programId = defaultProgramId(p2.venue, p2.activity, p2.days, p2.goal);
     await save();
   });
 
