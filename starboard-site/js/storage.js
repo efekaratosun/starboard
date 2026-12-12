@@ -19,6 +19,16 @@ function newId(){
   sonId = t;
   return t;
 }
+/* İki sekme aynı milisaniyede aynı kimliği üretebilir. Kayıt eklenecek listede
+   bu kimlik varsa bir artırarak boş bir tamsayı seçilir. */
+function uniqueId(list){
+  const used = new Set();
+  if (Array.isArray(list)) for (const x of list) used.add(x && typeof x === "object" ? x.id : x);
+  let id = newId();
+  while (used.has(id)) id += 1;
+  if (id > sonId) sonId = id;
+  return id;
+}
 
 async function readKey(k){
   if (window.storage) {

@@ -71,6 +71,62 @@ test("ilk giriş: aynı anda üretilen rutin kimlikleri benzersiz ve artan", () 
     ok(routines.every((r, i) => i === 0 || r.id > routines[i - 1].id), "rutin kimlikleri artmalı");
   } finally { Date.now = realNow; }
 });
+test("kimlik: sayfa yenilenince sonId sıfırlanır, zaman ilerlediyse yeni kimlikler eskilerden büyük ve benzersiz", () => {
+  const realNow = Date.now;
+  try {
+    let now = 1765100000000;
+    Date.now = () => now;
+    const onceki = [newId(), newId(), newId()];
+    const taban = Math.max(...onceki);
+    sonId = 0;
+    now = taban + 2500;
+    const yeni = [newId(), newId(), newId()];
+    ok(yeni.every(id => id > taban), "yeni kimlikler eskilerden büyük olmalı");
+    ok(yeni.every((id, i) => i === 0 || id > yeni[i - 1]), "yeni kimlikler artmalı");
+    eq(new Set([...onceki, ...yeni]).size, onceki.length + yeni.length, "kimlikler benzersiz olmalı");
+  } finally { Date.now = realNow; }
+});
+test("kimlik: aynı milisaniyede üretilen kimlik listede varsa görev, rutin ve öğün kaydı bir artar", () => {
+  const realNow = Date.now;
+  const oldState = state;
+  try {
+    const stamp = 1765200000000;
+    Date.now = () => stamp;
+    sonId = 0;
+    eq(uniqueId([]), stamp, "çakışma yoksa kimlik newId ile aynı");
+
+    sonId = 0;
+    const day = today();
+    state = {
+      profile: profileOf({}), adjustment: 0,
+      routines: [{ id: 7, title: "Su iç", days: [1,2,3,4,5,6,7] }],
+      days: { [day]: { tasks: [{ id: stamp, title: "eski görev", done: false }] } }
+    };
+    ensureToday();
+    const tasks = state.days[day].tasks;
+    const gorev = tasks.find(t => t.rt && t.title === "Su iç");
+    eq(gorev.id, stamp + 1, "görev kimliği çakışınca artmalı");
+    eq(new Set(tasks.map(t => t.id)).size, tasks.length, "görev kimlikleri benzersiz");
+
+    sonId = 0;
+    const routines = [{ id: stamp, title: "eski rutin", days: [1,2,3,4,5,6,7] }];
+    const rutin = obRoutine("yeni rutin", routines);
+    eq(rutin.id, stamp + 1, "rutin kimliği çakışınca artmalı");
+    routines.push(rutin);
+    eq(new Set(routines.map(r => r.id)).size, routines.length, "rutin kimlikleri benzersiz");
+
+    sonId = 0;
+    const entry = { log: [{ id: stamp, n: "eski", g: 50 }] };
+    const item = addFoodDirect(entry, "adacayi", 200, "ogle");
+    ok(item, "öğün kaydı eklenmeli");
+    eq(item.id, stamp + 1, "öğün kaydı kimliği çakışınca artmalı");
+    eq(new Set(entry.log.map(x => x.id)).size, entry.log.length, "öğün kimlikleri benzersiz");
+
+    sonId = 0;
+    const kopya = { log: [{ id: stamp }, { id: stamp + 1 }] };
+    eq(copyItems(kopya, [{ n: "a", g: 1 }, { n: "b", g: 1 }]), [stamp + 2, stamp + 3], "toplu öğün kopyası da çakışmayı atlamalı");
+  } finally { Date.now = realNow; state = oldState; }
+});
 
 /* ---- ödül öğünü (cheat.js) ---- */
 test("cheat: 04:00 gün sınırı ve takma adlar", () => {

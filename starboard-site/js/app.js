@@ -17,7 +17,7 @@ function ensureDay(k){
     if (p){
       for (const title of suggestedTitles(p, k))
         if (!e.tasks.some(x => x.suggested && x.title === title))
-          e.tasks.push(suggestedTask(title));
+          e.tasks.push(suggestedTask(title, e.tasks));
       e.seeded = true;
     }
   }
@@ -148,12 +148,12 @@ function syncOptional(entry, k){
       return true;
     };
     if (!entry.tasks.every(keep)){ seenT = seenR = false; entry.tasks = entry.tasks.filter(keep); }
-    if (wantT && !entry.tasks.some(isT)) entry.tasks.unshift(suggestedTask("Antrenman: " + day.t));
-    if (wantR && !entry.tasks.some(isR)) entry.tasks.unshift(suggestedTask("Dinlenme günü — 20 dk esneme"));
+    if (wantT && !entry.tasks.some(isT)) entry.tasks.unshift(suggestedTask("Antrenman: " + day.t, entry.tasks));
+    if (wantR && !entry.tasks.some(isR)) entry.tasks.unshift(suggestedTask("Dinlenme günü — 20 dk esneme", entry.tasks));
   }
   const want = stepGoal();
   const i = entry.tasks.findIndex(x => x.suggested && taskKind(x) === "steps");
-  if (want && i < 0) entry.tasks.push(suggestedTask(want + " adım at"));
+  if (want && i < 0) entry.tasks.push(suggestedTask(want + " adım at", entry.tasks));
   if (!want && i >= 0) entry.tasks.splice(i, 1);
 }
 const app = document.getElementById("app");
@@ -182,14 +182,14 @@ function ensureToday(){
     const p = currentProgram();
     if (p) {
       for (const title of suggestedTitles(p, t))
-        entry.tasks.push(suggestedTask(title));
+        entry.tasks.push(suggestedTask(title, entry.tasks));
       entry.seeded = true;
     }
   }
   /* Tekrar eden görevler programdan bağımsız; her gün ayrıca kontrol edilir. */
   for (const r of routinesForDay(t))
     if (!entry.tasks.some(x => x.rt && x.title === r.title))
-      entry.tasks.push({ id: newId(), title:r.title, done:false, suggested:false, rt:true });
+      entry.tasks.push({ id: uniqueId(entry.tasks), title:r.title, done:false, suggested:false, rt:true });
   syncOptional(entry, t);
 }
 
