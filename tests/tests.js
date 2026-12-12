@@ -50,6 +50,84 @@ test("tarih: bugünün anahtarı YYYY-AA-GG biçiminde", () => {
   ok(/^\d{4}-\d{2}-\d{2}$/.test(today()), "biçim tutmuyor: " + today());
 });
 
+/* ---- kayıt kimliği ---- */
+test("kimlik: newId aynı milisaniyede 1000 çağrıda benzersiz, artan ve tamsayı üretir", () => {
+  const realNow = Date.now;
+  try {
+    Date.now = () => 1765000000000;
+    const ids = Array.from({ length: 1000 }, newId);
+    ok(ids.every(Number.isInteger), "kimlikler tamsayı olmalı");
+    ok(ids.every((id, i) => i === 0 || id > ids[i - 1]), "kimlikler artmalı");
+    eq(new Set(ids).size, ids.length, "kimlikler benzersiz olmalı");
+  } finally { Date.now = realNow; }
+});
+test("ilk giriş: aynı anda üretilen rutin kimlikleri benzersiz ve artan", () => {
+  const realNow = Date.now;
+  try {
+    Date.now = () => 1765000000000;
+    const routines = ["Daha düzenli yatmak", "Daha düzenli su içmek", "Kendi hedefim"].map(obRoutine);
+    eq(routines.length, 3);
+    eq(new Set(routines.map(r => r.id)).size, routines.length, "rutin kimlikleri ayrı");
+    ok(routines.every((r, i) => i === 0 || r.id > routines[i - 1].id), "rutin kimlikleri artmalı");
+  } finally { Date.now = realNow; }
+});
+test("kimlik: sayfa yenilenince sonId sıfırlanır, zaman ilerlediyse yeni kimlikler eskilerden büyük ve benzersiz", () => {
+  const realNow = Date.now;
+  try {
+    let now = 1765100000000;
+    Date.now = () => now;
+    const onceki = [newId(), newId(), newId()];
+    const taban = Math.max(...onceki);
+    sonId = 0;
+    now = taban + 2500;
+    const yeni = [newId(), newId(), newId()];
+    ok(yeni.every(id => id > taban), "yeni kimlikler eskilerden büyük olmalı");
+    ok(yeni.every((id, i) => i === 0 || id > yeni[i - 1]), "yeni kimlikler artmalı");
+    eq(new Set([...onceki, ...yeni]).size, onceki.length + yeni.length, "kimlikler benzersiz olmalı");
+  } finally { Date.now = realNow; }
+});
+test("kimlik: aynı milisaniyede üretilen kimlik listede varsa görev, rutin ve öğün kaydı bir artar", () => {
+  const realNow = Date.now;
+  const oldState = state;
+  try {
+    const stamp = 1765200000000;
+    Date.now = () => stamp;
+    sonId = 0;
+    eq(uniqueId([]), stamp, "çakışma yoksa kimlik newId ile aynı");
+
+    sonId = 0;
+    const day = today();
+    state = {
+      profile: profileOf({}), adjustment: 0,
+      routines: [{ id: 7, title: "Su iç", days: [1,2,3,4,5,6,7] }],
+      days: { [day]: { tasks: [{ id: stamp, title: "eski görev", done: false }] } }
+    };
+    ensureToday();
+    const tasks = state.days[day].tasks;
+    const gorev = tasks.find(t => t.rt && t.title === "Su iç");
+    eq(gorev.id, stamp + 1, "görev kimliği çakışınca artmalı");
+    eq(new Set(tasks.map(t => t.id)).size, tasks.length, "görev kimlikleri benzersiz");
+
+    sonId = 0;
+    const routines = [{ id: stamp, title: "eski rutin", days: [1,2,3,4,5,6,7] }];
+    const rutin = obRoutine("yeni rutin", routines);
+    eq(rutin.id, stamp + 1, "rutin kimliği çakışınca artmalı");
+    routines.push(rutin);
+    eq(new Set(routines.map(r => r.id)).size, routines.length, "rutin kimlikleri benzersiz");
+
+    sonId = 0;
+    const entry = { log: [{ id: stamp, n: "eski", g: 50 }] };
+    const item = addFoodDirect(entry, "adacayi", 200, "ogle");
+    ok(item, "öğün kaydı eklenmeli");
+    eq(item.id, stamp + 1, "öğün kaydı kimliği çakışınca artmalı");
+    eq(new Set(entry.log.map(x => x.id)).size, entry.log.length, "öğün kimlikleri benzersiz");
+
+    sonId = 0;
+    const kopya = { log: [{ id: stamp }, { id: stamp + 1 }] };
+    eq(copyItems(kopya, [{ n: "a", g: 1 }, { n: "b", g: 1 }]), [stamp + 2, stamp + 3], "toplu öğün kopyası da çakışmayı atlamalı");
+  } finally { Date.now = realNow; state = oldState; }
+});
+
 /* ---- ödül öğünü (cheat.js) ---- */
 test("cheat: 04:00 gün sınırı ve takma adlar", () => {
   eq(dayKey4(new Date("2026-06-15T03:30:00")), "2026-06-14");
@@ -794,7 +872,7 @@ test("yenilikler: görülmeyen sürümler gösterilir, bir kez görülünce bir 
   const after180 = unseenNews("1.8.0");
   eq(after180.map(n => n.v), [...new Set(WHATS_NEW.filter(n => !n.native && verCmp(n.v, "1.8.0") > 0).map(n => n.v))], "aynı sürümün kayıtları tek başlıkta birleşir");
   eq(after180.find(n => n.v === "1.9.0").items, v190.filter(n => !n.native).flatMap(n => n.items), "web'de yalnızca web maddeleri");
-  eq(APP_VERSION, "1.28.2");
+  eq(APP_VERSION, "1.28.3");
   eq(unseenNews("1.9.1").map(n => n.v), ["1.28.0", "1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0", "1.12.0", "1.11.0", "1.10.0"], "1.10.0 - 1.24.0 web maddeleri görünür");
   eq(unseenNews("1.12.0").map(n => n.v), ["1.28.0", "1.27.0", "1.26.1", "1.26.0", "1.25.0", "1.24.1", "1.24.0", "1.23.0", "1.22.0", "1.21.0", "1.20.0", "1.19.0", "1.18.0", "1.17.0", "1.16.0", "1.15.0", "1.14.0", "1.13.0"], "1.13.0 maddeleri tek başlıkta birleşir");
   eq(unseenNews("1.12.0")[17].items.length, 2, "1.13.0: halkalar ve şerit");
@@ -3244,7 +3322,7 @@ test("kolay ekleme: erişilebilirlik (etiketler, adlı düğmeler, toast'ta dü�
 });
 
 test("kolay ekleme: yenilik maddesi, sürüm ve İngilizcesi", () => {
-  eq(APP_VERSION, "1.28.2");
+  eq(APP_VERSION, "1.28.3");
   for (const v of ["1.9.1", "1.10.0", "1.11.0", "1.12.0", "1.14.0"]) {
     const n = WHATS_NEW.find(x => x.v === v);
     ok(n && !n.native && n.items.length === 1, v + " için web'de görünen kısa madde");

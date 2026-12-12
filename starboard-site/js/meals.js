@@ -505,7 +505,7 @@ function copyItems(entry, items, slot){
   entry.log = entry.log || [];
   const ids = [];
   for (const it of items){
-    const id = Date.now() + Math.random();
+    const id = uniqueId(entry.log);
     ids.push(id);
     const copy = { ...it, id, alk:it.alk || 0 };
     entry.log.push(slot ? { ...copy, slot } : copy);
@@ -1192,7 +1192,7 @@ function bindRecipes(entry){
     if (!r || !visibleRecipe(r) || !(await guardKcal(entry))) return;
     const m = recipeMacros(r);
     entry.log = entry.log || [];
-    entry.log.push({ id:Date.now()+Math.random(), n:r.n + " (1 porsiyon)", g:m.gPer,
+    entry.log.push({ id:uniqueId(entry.log), n:r.n + " (1 porsiyon)", g:m.gPer,
       p:+m.per100.p.toFixed(1), c:+m.per100.c.toFixed(1), f:+m.per100.f.toFixed(1),
 alk:+m.per100.alk.toFixed(1), lif:+m.per100.lif.toFixed(1), kcal100:m.per100.kcal, v:m.v, i:r.i, slot: defaultSlot() });
     syncKcal(entry);
@@ -1517,7 +1517,7 @@ function addFoodDirect(entry, key, grams, slot){
   const f = FOODS[key] || (state.customFoods||{})[key];
   if (!f) return null;
   entry.log = entry.log || [];
-  const it = { id: Date.now()+Math.random(), k:key, n:f.n, g:grams,
+  const it = { id: uniqueId(entry.log), k:key, n:f.n, g:grams,
 p:f.p, c:f.c, f:f.f, alk:f.alk || 0, lif:f.lif || 0, v:f.v || [], i:f.i, slot: slot || defaultSlot() };
   if (Number.isFinite(f.kcal100)) it.kcal100 = f.kcal100;
   entry.log.push(it);

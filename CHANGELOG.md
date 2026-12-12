@@ -3,10 +3,15 @@
 Sürüm numarası `starboard-site/js/storage.js` içindeki `APP_VERSION` değeridir ve Ayarlar'ın altında görünür.
 Biçim: ANA.ÖZELLİK.DÜZELTME. Veri biçimi değişirse ayrıca `SCHEMA` artırılır ve bir göç adımı eklenir.
 
-## 1.28.2 (yayınlanmadı)
+## 1.28.3 (yayınlanmadı)
 
 ### Düzeltildi
 - Kas kazanımı, kilo alma ve "Yağ yak + kas kazan" hedeflerinde Ayarlar'dan gün değiştirince, programı yeniden açınca ya da antrenman türünü seçince artık güç programı öncelikli seçilir (önceden örneğin evde 4 günde HIIT devresi gelebiliyordu).
+
+## 1.28.2 (yayınlanmadı)
+
+### Düzeltildi
+- Kayıt kimlikleri artık aynı anda üretilince çakışmaz (görev, rutin, öğün kaydı).
 
 ## 1.28.1 (yayınlanmadı)
 
