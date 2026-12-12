@@ -3,6 +3,11 @@
 Sürüm numarası `starboard-site/js/storage.js` içindeki `APP_VERSION` değeridir ve Ayarlar'ın altında görünür.
 Biçim: ANA.ÖZELLİK.DÜZELTME. Veri biçimi değişirse ayrıca `SCHEMA` artırılır ve bir göç adımı eklenir.
 
+## 1.28.2 (yayınlanmadı)
+
+### Düzeltildi
+- Kayıt kimlikleri artık aynı anda üretilince çakışmaz (görev, rutin, öğün kaydı).
+
 ## 1.28.1 (yayınlanmadı)
 
 ### Düzeltildi

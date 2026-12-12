@@ -245,11 +245,11 @@ function wireSettings(){
     const title = el.value.trim();
     if (!title || !days.size) return;
     state.routines = state.routines || [];
-    state.routines.push({ id: Date.now()+Math.random(), title, days:[...days].sort() });
+    state.routines.push({ id: uniqueId(state.routines), title, days:[...days].sort() });
     /* Bugün de geçerliyse hemen listeye düşsün. */
     const entry = state.days[today()];
     if (entry && [...days].includes(isoWeekday(today())))
-      entry.tasks.push({ id: Date.now()+Math.random(), title, done:false, suggested:false, rt:true });
+      entry.tasks.push({ id: uniqueId(entry.tasks), title, done:false, suggested:false, rt:true });
     el.value = "";
     await saveState(state); render();
   };

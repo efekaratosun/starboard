@@ -2,13 +2,33 @@
 
 /* ---------------- depolama ---------------- */
 /* Uygulama sürümü: Ayarlar'da ve yedek dosyasında görünür. Değişiklikler CHANGELOG.md'de. */
-const APP_VERSION = "1.28.1";
+const APP_VERSION = "1.28.2";
 
 /* Kayıt, KEY altında tek bir JSON olarak durur. Eski adla (OLD_KEYS) kaydedilmiş veri
    ilk açılışta okunur ve yeni adla yazılır; eski kayıt yedek olarak yerinde bırakılır. */
 const KEY = "starboard-state";
 const OLD_KEYS = ["saglik-takip-v1"];
 let loadedFromOldKey = false;
+
+/* Yeni kayıt kimliği: aynı milisaniyede üretilse bile her çağrıda artan tamsayı.
+   Eski kayıtlardaki ondalık kimlikler okunmaya devam eder; yalnızca yeni üretim değişir. */
+let sonId = 0;
+function newId(){
+  let t = Date.now();
+  if (t <= sonId) t = sonId + 1;
+  sonId = t;
+  return t;
+}
+/* İki sekme aynı milisaniyede aynı kimliği üretebilir. Kayıt eklenecek listede
+   bu kimlik varsa bir artırarak boş bir tamsayı seçilir. */
+function uniqueId(list){
+  const used = new Set();
+  if (Array.isArray(list)) for (const x of list) used.add(x && typeof x === "object" ? x.id : x);
+  let id = newId();
+  while (used.has(id)) id += 1;
+  if (id > sonId) sonId = id;
+  return id;
+}
 
 async function readKey(k){
   if (window.storage) {

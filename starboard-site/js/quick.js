@@ -80,11 +80,11 @@ function openGoalSheet(key){
     };
     const addOwn = async (title, daily) => {
       if (!title) return;
-      e.tasks.push({ id: Date.now()+Math.random(), title, done:false, suggested:false, rt:!!daily });
+      e.tasks.push({ id: uniqueId(e.tasks), title, done:false, suggested:false, rt:!!daily });
       if (daily){
         state.routines = state.routines || [];
         if (!state.routines.some(r => r.title === title))
-          state.routines.push({ id: Date.now()+Math.random(), title, days:[1,2,3,4,5,6,7] });
+          state.routines.push({ id: uniqueId(state.routines), title, days:[1,2,3,4,5,6,7] });
       }
       await commit();
     };
